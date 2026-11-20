@@ -1,0 +1,76 @@
+name: BankVault
+options:
+  bundleIdPrefix: com.personal
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    DEVELOPMENT_TEAM: Q6SA6NRPC5
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "Apple Development"
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+targets:
+  BankVault:
+    type: application
+    platform: macOS
+    sources: [BankVault]
+    entitlements:
+      path: BankVault/BankVault.entitlements
+      properties:
+        # Sandboxed. Outgoing connections are used ONLY by SiteIconFetcher, when the owner clicks
+        # "Get Icons", to download website icons. No server, no sync, no incoming connections.
+        com.apple.security.network.client: true
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        # Only for scanning an authenticator's transfer QR code; used while that scanner is open.
+        com.apple.security.device.camera: true
+    info:
+      path: BankVault/Info.plist
+      properties:
+        CFBundleDisplayName: Asterism
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.finance
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: Personal use only
+        NSCameraUsageDescription: Asterism uses the camera only while you scan an authenticator app's QR code. Nothing is recorded or sent anywhere.
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.bankvault
+        PRODUCT_NAME: Asterism
+        PRODUCT_MODULE_NAME: BankVault
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        # Separate bundle ID → separate sandbox container: debug builds can never touch the real vault.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.personal.bankvault.debug
+          PRODUCT_NAME: Asterism Dev
+  BankVaultTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [BankVaultTests]
+    dependencies:
+      - target: BankVault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.bankvault.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Asterism Dev.app/Contents/MacOS/Asterism Dev"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  BankVault:
+    build:
+      targets:
+        BankVault: all
+        BankVaultTests: [test]
+    test:
+      targets: [BankVaultTests]

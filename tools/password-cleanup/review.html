@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Password Review</title>
+<style>
+:root{--bg:#f5f5f7;--panel:#fff;--side:#fbfbfd;--text:#1d1d1f;--muted:#6e6e73;--line:#e5e5ea;--accent:#0a66ff;--accentText:#fff;--sel:#e8f0ff;--red:#d70015;--orange:#c45500;--yellow:#a05a00;--green:#1a7f37;--chip:#f0f0f3}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1c1c1f;--side:#18181a;--text:#f2f2f7;--muted:#98989f;--line:#2c2c30;--accent:#3b8bff;--sel:#1f2a3d;--red:#ff6961;--orange:#ff9f43;--yellow:#ffd60a;--green:#4cd964;--chip:#2a2a2e}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:6px 12px}
+button:hover{filter:brightness(.97)}button.primary{background:var(--accent);color:var(--accentText);border-color:transparent}
+button.small{padding:3px 9px;font-size:12px}button:disabled{opacity:.45;cursor:default}
+kbd{font:11px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;white-space:nowrap}
+.progress{flex:1;max-width:340px;height:6px;background:var(--chip);border-radius:3px;overflow:hidden}.progress div{height:100%;background:var(--green)}
+#ptext{color:var(--muted);font-size:12px;white-space:nowrap}.spacer{flex:1}
+main{display:grid;grid-template-columns:340px 1fr;min-height:0}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tools{padding:10px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+input[type=search],textarea{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{padding:3px 9px;font-size:12px;border-radius:12px}.seg button.on{background:var(--text);color:var(--bg);border-color:transparent}
+#list{overflow:auto;flex:1}
+.svc{font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px 2px 14px}
+select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:100%}
+.group{position:sticky;top:0;z-index:1;background:var(--side);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:10px 12px 4px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 12px;cursor:pointer;border-left:3px solid transparent}
+.row:hover{background:var(--chip)}.row.sel{background:var(--sel);border-left-color:var(--accent)}
+.row .t{flex:1;min-width:0}.row .s{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .u{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px}
+.badge.big{width:52px;height:52px;border-radius:13px;font-size:22px}
+.dots{display:flex;gap:3px}.dot{width:7px;height:7px;border-radius:50%}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--chip);color:var(--muted);margin:1px 2px 1px 0}
+.chip.red{color:var(--red)}.chip.orange{color:var(--orange)}.chip.yellow{color:var(--yellow)}.chip.green{color:var(--green)}
+section#detail{overflow:auto;padding:24px 32px 60px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.head{display:flex;gap:14px;align-items:center}.head h2{margin:0;font-size:22px}.head .sub{color:var(--muted)}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;align-items:center}.facts .k{color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.card h3{margin:0 0 8px;font-size:14px}.card p{margin:4px 0;color:var(--muted)}
+.opt{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.opt:first-of-type{border-top:0}.opt .l{flex:1}
+.callout{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.warn{border-color:var(--orange)}
+ol.steps{margin:6px 0 12px;padding-left:20px}ol.steps li{margin:6px 0}
+.banner{display:flex;align-items:center;gap:10px}
+.empty{color:var(--muted);text-align:center;margin-top:20vh}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80vw}
+#toast.show{opacity:1}
+a{color:var(--accent)}
+#modal{position:fixed;inset:0;background:#0006;display:none;place-items:center}#modal.show{display:grid}
+#modal .card{max-width:440px}
+@media (max-width:760px){main{grid-template-columns:1fr}aside{max-height:40vh}section#detail{padding:16px}}
+</style></head>
+<body>
+<header>
+  <h1>Password Review</h1>
+  <div class="progress"><div id="pbar" style="width:0"></div></div>
+  <span id="ptext"></span><span class="spacer"></span>
+  <button id="bExport" class="small">Export keepers</button>
+  <button id="bTrash" class="small">Trash export files</button>
+  <button id="bReload" class="small" title="Re-read the CSV files in the folder">Reload</button>
+</header>
+<main>
+  <aside>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search site or user name  ( / )">
+      <div class="seg" id="filters"></div>
+      <select id="cat"><option value="">All categories</option></select>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <section id="detail"></section>
+</main>
+<div id="toast"></div>
+<div id="modal"><div class="card"><h3>Move the export files to the Trash?</h3>
+<p>They hold your passwords unencrypted. Your decisions stay; copying passwords stops working until you export again.</p>
+<div class="actions" style="margin-top:12px"><button id="mNo">Cancel</button><button id="mYes" class="primary">Move to Trash</button></div></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GROUPS=["Email & Apple/Google","Bank","Money & shopping","Other"];
+const LABEL={todo:"Not decided",later:"Later",keep:"Keep → Asterism",exported:"Exported to Asterism",invault:"Already in Asterism",changed:"Changed",drop:"Don't need"};
+const FILTERS=[["todo","To do"],["later","Later"],["cleanup","Browser cleanup"],["decided","Decided"],["all","All"]];
+let S={rows:[],categories:[]},sel=null,filter="todo",q="",mode=null,catF="";
+const catRank=r=>{const i=S.categories.indexOf(r.category);return i<0?99:i};
+const svc=r=>r.service||r.site;
+
+async function api(p,body){
+  const r=await fetch("api/"+p,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+  const j=await r.json(); if(!r.ok) throw new Error(j.error||"Something went wrong"); return j;
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3200)}
+const needsCleanup=r=>["changed","drop","invault"].includes(r.decision)&&!["yes","kept"].includes(r.browsers_cleaned);
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
+const badge=(r,big)=>`<div class="badge${big?" big":""}" style="background:hsl(${hue(r.site)} 55% 45%)">${esc((r.site[0]||"?").toUpperCase())}</div>`;
+function issues(r){const o=[];
+  if(r.strength==="weak")o.push(["red","Weak"]);else if(r.strength==="fair")o.push(["yellow","Could be stronger"]);
+  if(r.reused)o.push(["orange",`Reused on ${r.reused} other site${r.reused==1?"":"s"}`]);
+  if(r.differs)o.push(["yellow",`${r.differs} different passwords`]);return o}
+function visible(){
+  const qq=q.toLowerCase();
+  return S.rows.filter(r=>{
+    if(catF&&r.category!==catF)return false;
+    if(qq) return (r.site+" "+r.username+" "+r.title+" "+svc(r)).toLowerCase().includes(qq);
+    if(filter==="todo")return r.decision==="todo";
+    if(filter==="later")return r.decision==="later";
+    if(filter==="cleanup")return needsCleanup(r);
+    if(filter==="decided")return !["todo","later"].includes(r.decision);
+    return true;
+  }).sort((a,b)=>catRank(a)-catRank(b)||svc(a).localeCompare(svc(b),undefined,{sensitivity:"base"})||a.site.localeCompare(b.site)||a.username.localeCompare(b.username));
+}
+const cur=()=>S.rows.find(r=>r.key===sel);
+
+function renderTop(){
+  const n=S.rows.length,d=S.rows.filter(r=>!["todo","later"].includes(r.decision)).length;
+  $("#pbar").style.width=(n?d/n*100:0)+"%";
+  $("#ptext").textContent=`${d} of ${n} decided`;
+  const keep=S.rows.filter(r=>r.decision==="keep").length;
+  $("#bExport").textContent=`Export keepers (${keep})`;$("#bExport").disabled=!keep;
+  const count={todo:0,later:0,cleanup:0,decided:0,all:n};
+  for(const r of S.rows){if(r.decision==="todo")count.todo++;else if(r.decision==="later")count.later++;else count.decided++;if(needsCleanup(r))count.cleanup++}
+  $("#filters").innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" class="${filter===k&&!q?"on":""}">${l} ${count[k]}</button>`).join("");
+}
+function renderList(){
+  const v=visible();let h="",g=null,sv=null;
+  const per={};for(const r of v)per[r.category+"|"+svc(r)]=(per[r.category+"|"+svc(r)]||0)+1;
+  for(const r of v){
+    if(r.category!==g){g=r.category;sv=null;h+=`<div class="group">${esc(g||"Other")}</div>`}
+    const n=per[r.category+"|"+svc(r)];
+    if(svc(r)!==sv){sv=svc(r);if(n>1)h+=`<div class="svc">${esc(sv)} · ${n}</div>`}
+    const dots=issues(r).map(([c])=>`<span class="dot" style="background:var(--${c})"></span>`).join("");
+    h+=`<div class="row${r.key===sel?" sel":""}" data-k="${esc(r.key)}">${badge(r)}<div class="t"><div class="s">${esc(r.site)}</div><div class="u">${esc(r.username||"(no user name)")}</div></div>${r.decision!=="todo"?`<span class="chip">${esc(LABEL[r.decision])}</span>`:`<div class="dots">${dots}</div>`}</div>`;
+  }
+  $("#list").innerHTML=h||`<p class="empty" style="margin-top:40px">Nothing here.</p>`;
+  $("#list .row.sel")?.scrollIntoView({block:"nearest"});
+}
+function renderDetail(){
+  const r=cur(),el=$("#detail");
+  if(!r){el.innerHTML=`<div class="empty"><h2>All done here 🎉</h2><p>Pick another filter on the left.</p>${S.skipped?.length?`<p>Not password exports (skipped): ${esc(S.skipped.join(", "))}</p>`:""}</div>`;return}
+  const iss=issues(r),groups=r.options||[];
+  let h=`<div class="card"><div class="head">${badge(r,1)}<div style="flex:1"><h2>${esc(r.site)}</h2><div class="sub">${esc(svc(r)!==r.site?svc(r)+" · ":"")}${esc(r.title&&r.title.toLowerCase()!==r.site&&r.title!==svc(r)?r.title+" · ":"")}${GROUPS[r.importance]}</div></div>${r.siteUrl?`<a href="${esc(r.siteUrl)}" target="_blank" rel="noreferrer noopener">Open site ↗</a>`:""}</div></div>`;
+  if(r.decision!=="todo")h+=`<div class="card banner"><span style="flex:1"><b>${esc(LABEL[r.decision])}</b>${r.decided_on?` <span class="sub" style="color:var(--muted)">· ${esc(r.decided_on)}</span>`:""}</span><button class="small" data-a="undo">Undo</button></div>`;
+  h+=`<div class="card facts">
+    <span class="k">User name</span><span>${esc(r.username||"(none)")} ${r.username?`<button class="small" data-a="cuser">Copy<kbd>U</kbd></button>`:""}</span>
+    <span class="k">Found in</span><span>${r.found_in.split(" + ").map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</span>
+    <span class="k">Password</span><span>${iss.length?iss.map(([c,t])=>`<span class="chip ${c}">${t}</span>`).join(""):`<span class="chip green">Looks fine</span>`} ${r.hasExport&&groups.length===1?`<button class="small" data-a="cpass">Copy<kbd>P</kbd></button>`:""}</span>
+    <span class="k">Last changed</span><span>${esc(r.changed_on||"Unknown")}${r.changed_on?"":` <span style="color:var(--muted)">· exports don't include it</span>`}</span>
+    <span class="k">Category</span><select id="rcat">${S.categories.map(c=>`<option ${c===r.category?"selected":""}>${esc(c)}</option>`).join("")}</select>
+    <span class="k">Note</span><textarea id="note" rows="1" placeholder="Anything to remember (no passwords)">${esc(r.note)}</textarea>
+  </div>`;
+  if(groups.length>1)h+=`<div class="card ${mode==="pick"?"callout":""}"><h3>The sources have different passwords</h3><p>Copy each and try it on the site to see which one works, then choose it.</p>${groups.map((g,i)=>`<div class="opt"><span class="l"><b>Password ${"ABCDEFG"[i]}</b> ${g.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</span>${r.hasExport?`<button class="small" data-a="copyopt" data-i="${i}">Copy</button>`:""}<button class="small ${r.use_from&&g.includes(r.use_from)?"primary":""}" data-a="useopt" data-i="${i}">${r.use_from&&g.includes(r.use_from)?"✓ This one works":"This one works"}</button></div>`).join("")}</div>`;
+  if(mode==="change")h+=`<div class="card callout"><h3>Change this password</h3><ol class="steps">
+    <li>In Asterism, open (or add) this account and use <b>Change Password</b>. It makes the new one and keeps the old one in history.</li>
+    <li>On the site, sign in and set the new password. ${r.changeUrl?`<a href="${esc(r.changeUrl)}" target="_blank" rel="noreferrer noopener">Open change-password page ↗</a>`:""}</li>
+    <li>Sign out and back in with the new password to be sure it took.</li></ol>
+    <div class="actions"><button class="primary" data-a="changed">Done, it's changed</button><button data-a="cancel">Cancel<kbd>Esc</kbd></button></div></div>`;
+  else if(needsCleanup(r)){
+    const msg=r.decision==="drop"?"Delete it there so it stops autofilling. If you don't need the account at all, close it on the site first (account settings → delete account).":r.decision==="changed"?"They still have the old password. Update it there, or delete it if Asterism should be the only copy.":"If it's the same password there, it's fine to keep for autofill. Otherwise update or delete it.";
+    h+=`<div class="card warn"><h3>Old copies: ${r.found_in.split(" + ").map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</h3><p>${msg}</p><p>Chrome: <code>chrome://password-manager/passwords</code> (in that profile) · iCloud: Passwords app</p>
+    <div class="actions" style="margin-top:10px"><button class="primary" data-a="bdone">Done in all of them</button>${r.decision==="invault"?`<button data-a="bkept">Browser copy is fine</button>`:""}<button data-a="next">Not yet, next</button></div></div>`;
+  }
+  else h+=`<div class="card"><div class="actions">
+    <button class="primary" data-a="keep">Keep → Asterism<kbd>K</kbd></button>
+    <button data-a="change">Change it now<kbd>C</kbd></button>
+    <button data-a="invault">Already in Asterism<kbd>V</kbd></button>
+    <button data-a="drop">Don't need it<kbd>X</kbd></button>
+    <button data-a="later">Later<kbd>L</kbd></button>
+    <button data-a="next">Skip<kbd>↓</kbd></button></div></div>`;
+  el.innerHTML=`<div class="wrap">${h}</div>`;
+}
+function renderCats(){const c=$("#cat");if(c.options.length>1)return;
+  const n={};for(const r of S.rows)n[r.category]=(n[r.category]||0)+1;
+  c.innerHTML=`<option value="">All categories</option>`+S.categories.filter(x=>n[x]).map(x=>`<option value="${esc(x)}">${esc(x)} (${n[x]})</option>`).join("")}
+function render(){renderCats();if(!cur()&&!mode){sel=visible()[0]?.key??null}renderTop();renderList();renderDetail()}
+function move(d){const v=visible();if(!v.length)return;let i=v.findIndex(r=>r.key===sel);i=Math.min(v.length-1,Math.max(0,i+d));sel=v[i].key;mode=null;render()}
+function nextAfter(key){const v=visible(),i=v.findIndex(r=>r.key===key);return (v[i+1]||v[i-1]||{}).key??null}
+
+async function update(body,{advance=false}={}){
+  const key=sel,nxt=nextAfter(key);
+  try{S=await api("update",Object.assign({key},body))}catch(e){toast(e.message);if(/Pick which/.test(e.message)){mode="pick";render()}return}
+  mode=null;
+  const r=cur();
+  if(advance||(r&&!visible().some(x=>x.key===key)&&!needsCleanup(r)))sel=nxt;
+  if(r&&needsCleanup(r)&&!advance)sel=key;
+  render();
+}
+async function copy(body){try{toast((await api("copy",Object.assign({key:sel},body))).message)}catch(e){toast(e.message)}}
+async function act(a,i){
+  const r=cur();if(!r)return;
+  switch(a){
+    case"keep":return update({decision:"keep"},{advance:true});
+    case"later":return update({decision:"later"},{advance:true});
+    case"invault":return update({decision:"invault"});
+    case"drop":return update({decision:"drop"});
+    case"change":mode="change";return render();
+    case"cancel":mode=null;return render();
+    case"changed":return update({decision:"changed"});
+    case"undo":return update({decision:"todo",browsers_cleaned:""});
+    case"bdone":return update({browsers_cleaned:"yes"},{advance:true});
+    case"bkept":return update({browsers_cleaned:"kept"},{advance:true});
+    case"next":mode=null;return move(1);
+    case"cuser":return copy({what:"username"});
+    case"cpass":return r.options.length>1&&!r.use_from?(mode="pick",render(),toast("They differ, so copy one below")):copy({what:"password"});
+    case"copyopt":return copy({what:"password",source:r.options[i][0]});
+    case"useopt":return update({use_from:r.options[i][0]});
+  }
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(b)return act(b.dataset.a,+b.dataset.i);
+  const row=e.target.closest(".row");if(row){sel=row.dataset.k;mode=null;return render()}
+  const f=e.target.closest("[data-f]");if(f){filter=f.dataset.f;q="";$("#q").value="";sel=null;mode=null;return render()}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="rcat"){const k=sel;api("update",{key:k,category:e.target.value}).then(j=>{S=j;render();toast("Category changed")}).catch(x=>toast(x.message));return}
+  if(e.target.id==="cat"){catF=e.target.value;sel=null;mode=null;render();return}
+  if(e.target.id==="note"){const r=cur();if(r&&e.target.value!==r.note)update({note:e.target.value})}});
+$("#q").addEventListener("input",e=>{q=e.target.value;sel=null;render()});
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const typing=["INPUT","TEXTAREA"].includes(document.activeElement.tagName);
+  if(e.key==="Escape"){if(typing)document.activeElement.blur();else if($("#modal").classList.contains("show"))$("#modal").classList.remove("show");else{mode=null;render()}return}
+  if(typing)return;
+  const map={k:"keep",c:"change",v:"invault",x:"drop",l:"later",u:"cuser",p:"cpass"};
+  if(e.key==="ArrowDown"||e.key==="j"){e.preventDefault();move(1)}
+  else if(e.key==="ArrowUp"){e.preventDefault();move(-1)}
+  else if(e.key==="/"){e.preventDefault();$("#q").focus()}
+  else if(map[e.key]&&cur()&&!needsCleanup(cur())&&mode!=="change"||(e.key==="u"||e.key==="p")&&cur()){act(map[e.key])}
+});
+$("#bReload").onclick=async()=>{S=await api("reload",{});render();toast("Reloaded the CSV files")};
+$("#bExport").onclick=async()=>{const j=await api("export",{});S=j;render();toast(j.message)};
+$("#bTrash").onclick=()=>$("#modal").classList.add("show");
+$("#mNo").onclick=()=>$("#modal").classList.remove("show");
+$("#mYes").onclick=async()=>{$("#modal").classList.remove("show");const j=await api("trash",{});S=j;render();toast(j.message)};
+api("state").then(j=>{S=j;render()}).catch(e=>{$("#detail").innerHTML=`<p class="empty">${esc(e.message)}</p>`});
+</script>
+</body></html>

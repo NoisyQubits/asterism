@@ -1,0 +1,9 @@
+build/
+*.xcodeproj/
+.DS_Store
+*.bvault
+__pycache__/
+*.pyc
+# never commit password exports or cleanup data
+*.csv
+tools/password-cleanup/*.json

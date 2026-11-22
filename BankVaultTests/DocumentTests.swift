@@ -655,3 +655,65 @@ final class UsageTests: XCTestCase {
         XCTAssertEqual(UsageKind.infer(field: "Password", sensitive: true), .secret)
     }
 }
+
+final class SVGIconTests: XCTestCase {
+    let iconifyStyle = ##"<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 256 250"><defs><linearGradient id="g"><stop stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient></defs><path fill="url(#g)" d="M0 0h256v250H0z"/><circle cx="128" cy="125" r="60" fill="#0f0"/></svg>"##
+
+    func testCleanerRemovesActiveContentAndSetsASize() throws {
+        let evil = ##"<svg viewBox="0 0 10 10" onload="alert(1)"><script>alert(2)</script><image href="https://evil.example/x.png"/><use xlink:href="#a"/><rect style="fill:url(https://evil.example/f)" width="10" height="10"/></svg>"##
+        let out = String(decoding: try XCTUnwrap(SVGIcon.sanitize(Data(evil.utf8))), as: UTF8.self)
+        XCTAssertFalse(out.contains("script"))
+        XCTAssertFalse(out.contains("onload"))
+        XCTAssertFalse(out.contains("evil.example"))
+        XCTAssertTrue(out.contains("#a"))
+        XCTAssertTrue(out.contains(#"width="512" height="512""#))
+
+        let sized = String(decoding: try XCTUnwrap(SVGIcon.sanitize(Data(iconifyStyle.utf8))), as: UTF8.self)
+        XCTAssertFalse(sized.contains("1em"))
+        XCTAssertTrue(sized.contains(#"width="512" height="500""#))
+        XCTAssertTrue(sized.contains("url(#g)"))
+        XCTAssertNil(SVGIcon.sanitize(Data("not an svg".utf8)))
+    }
+
+    func testWrappedBitmapIsImportedAsAnImage() throws {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 600, pixelsHigh: 600, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor.red.setFill(); NSRect(x: 0, y: 0, width: 600, height: 600).fill()
+        NSColor.blue.setFill(); NSRect(x: 150, y: 150, width: 300, height: 300).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        let png = rep.representation(using: .png, properties: [:])!
+        let padding = String(repeating: " ", count: SVGIcon.maxBytes)   // too big to be kept as an SVG
+        let svg = #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><image width="600" height="600" href="data:image/png;base64,"# + png.base64EncodedString() + #""/>"# + padding + "</svg>"
+        let made = try XCTUnwrap(SiteIconFetcher.normalize(Data(svg.utf8), requireSquare: false))
+        XCTAssertFalse(made.icon.isVector)
+        XCTAssertEqual(made.pixels, 600)
+        XCTAssertTrue(made.icon.isUsable)
+    }
+
+    func testSVGIconsKeepTheVectorAndAreAlwaysUsable() throws {
+        let made = try XCTUnwrap(SiteIconFetcher.normalize(Data(iconifyStyle.utf8), requireSquare: false))
+        XCTAssertTrue(made.icon.isVector)
+        XCTAssertFalse(made.icon.png.isEmpty)
+        XCTAssertTrue(made.icon.isUsable)
+        let back = try JSONDecoder().decode(SiteIcon.self, from: JSONEncoder().encode(made.icon))
+        XCTAssertEqual(back.svg, made.icon.svg)
+    }
+
+    func testFolderImportAndExportUseSVGFiles() throws {
+        var c = VaultContents()
+        c.otherItems = [OtherItem(kind: .website, title: "Example", url: "https://example.com")]
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(iconifyStyle.utf8).write(to: dir.appendingPathComponent("example.com.svg"))
+        let r = SiteIconFolder.read(dir, contents: c)
+        let icon = try XCTUnwrap(r.icons["example.com"])
+        XCTAssertTrue(icon.isVector && icon.custom)
+        c.siteIcons = r.icons
+        XCTAssertEqual(SiteIconFolder.read(dir, contents: c).unchanged, 1)
+        let out = dir.appendingPathComponent("out")
+        _ = try SiteIconFolder.export(c, to: out)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: out.appendingPathComponent("example.com.svg").path))
+    }
+}

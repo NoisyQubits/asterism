@@ -20,6 +20,7 @@ struct SiteIconTile: View {
                     // Small transparent favicons sit on a light tile, like Safari's.
                     Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
                         .padding(s * (icon.sourcePixels <= 32 ? 0.22 : 0.17))
+                        .frame(width: s, height: s)       // wide logos still get a full white tile
                         .background(Color.white)
                 }
             }
@@ -33,9 +34,12 @@ struct SiteIconTile: View {
     private static let cache = NSCache<NSData, NSImage>()
 
     static func image(_ icon: SiteIcon) -> NSImage? {
-        let key = icon.png as NSData
+        let source = icon.svg ?? icon.png
+        let key = source as NSData
         if let cached = cache.object(forKey: key) { return cached }
-        guard let image = NSImage(data: icon.png) else { return nil }
+        guard let image = NSImage(data: source) ?? NSImage(data: icon.png) else { return nil }
+        // Vectors get a large nominal size, so SwiftUI rasterises them sharply and scales down.
+        if icon.isVector { image.size = NSSize(width: 512, height: 512 * image.size.height / max(image.size.width, 1)) }
         cache.setObject(image, forKey: key)
         return image
     }
@@ -244,7 +248,7 @@ struct SiteIconSettings: View {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = "Export Here"
-        panel.message = "Choose where to save a \"Asterism Icons\" folder. Each icon is saved as <website>.png."
+        panel.message = "Choose where to save a \"Asterism Icons\" folder. Each icon is saved as <website>.png, or .svg when it's a vector."
         guard panel.runModal() == .OK, let dir = panel.url else { return }
         let folder = dir.appendingPathComponent("Asterism Icons", isDirectory: true)
         do {
@@ -262,7 +266,7 @@ struct SiteIconSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.prompt = "Import"
-        panel.message = "Choose the folder with your icons, named like github.com.png."
+        panel.message = "Choose the folder with your icons, named like github.com.png or github.com.svg."
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         let r = SiteIconFolder.read(folder, contents: store.contents)
         if !r.icons.isEmpty {

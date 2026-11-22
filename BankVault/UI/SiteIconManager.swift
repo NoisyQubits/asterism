@@ -155,9 +155,9 @@ private struct IconManagerRow: View {
 
     @ViewBuilder private func status(_ icon: SiteIcon?) -> some View {
         if let icon, icon.custom {
-            if icon.isEmpty { Badge(text: "Removed", color: .gray) } else { Badge(text: "Yours", color: .blue) }
+            if icon.isEmpty { Badge(text: "Removed", color: .gray) } else { Badge(text: icon.isVector ? "Yours · SVG" : "Yours", color: .blue) }
         } else if let icon, icon.isUsable {
-            Badge(text: "From website", color: .green)
+            Badge(text: icon.isVector ? "From website · SVG" : "From website", color: .green)
         } else if let icon, !icon.isEmpty {
             Badge(text: "Too small (\(icon.sourcePixels) px)", color: .orange)
         } else if BrowserSite.isAddress(entry.site) {

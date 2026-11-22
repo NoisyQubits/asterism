@@ -218,7 +218,15 @@ enum SiteIconFetcher {
 
     /// Turns any icon image (PNG, ICO, SVG, JPEG…) into a 192×192 PNG.
     /// Website icons must be roughly square: a wide logo banner would look tiny on a tile.
-    static func normalize(_ data: Data, requireSquare: Bool = true) -> (icon: SiteIcon, pixels: Int)? {
+    static func normalize(_ input: Data, requireSquare: Bool = true) -> (icon: SiteIcon, pixels: Int)? {
+        // SVGs are cleaned first (no scripts or outside links) and the vector is kept alongside the PNG.
+        var svg: Data?
+        var data = input
+        if SVGIcon.looksLikeSVG(input) {
+            if let bitmap = SVGIcon.embeddedBitmap(input) { return normalize(bitmap, requireSquare: requireSquare) }
+            guard let clean = SVGIcon.sanitize(input) else { return nil }
+            svg = clean; data = clean
+        }
         guard let image = NSImage(data: data), !image.representations.isEmpty else { return nil }
         let biggest = image.representations.max { $0.pixelsWide < $1.pixelsWide }!
         let vector = biggest.pixelsWide <= 0          // SVG/PDF
@@ -269,7 +277,9 @@ enum SiteIconFetcher {
         // Small sources would look blurry stretched edge to edge, so they always sit on a tile.
         let fullBleed = edgePoints.allSatisfy { (rep.colorAt(x: $0.0, y: $0.1)?.alphaComponent ?? 0) > 0.95 }
         guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
-        return (SiteIcon(png: png, fullBleed: fullBleed, custom: false, fetchedAt: Date(), sourcePixels: pixels), pixels)
+        var icon = SiteIcon(png: png, fullBleed: fullBleed, custom: false, fetchedAt: Date(), sourcePixels: pixels)
+        icon.svg = svg
+        return (icon, pixels)
     }
 }
 

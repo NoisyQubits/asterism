@@ -13,6 +13,7 @@ struct SiteIcon: Codable, Hashable {
         custom = try c.decode(.custom, default: false)
         fetchedAt = try c.decode(.fetchedAt, default: Date())
         sourcePixels = try c.decode(.sourcePixels, default: 128)
+        svg = try c.decodeIfPresent(Data.self, forKey: .svg)
     }
 
     /// 192×192 PNG, or empty when the site has no usable icon (so it isn't retried every time).
@@ -24,13 +25,18 @@ struct SiteIcon: Codable, Hashable {
     var fetchedAt = Date()
     /// Width of the original image; tiny favicons get more padding so they stay crisp.
     var sourcePixels = 128
+    /// The original vector, cleaned (see `SVGIcon.sanitize`), when the icon came from an SVG.
+    /// Drawn instead of `png`, so it stays sharp at any size; `png` is kept as a fallback.
+    var svg: Data?
+
+    var isVector: Bool { svg?.isEmpty == false }
 
     var isEmpty: Bool { png.isEmpty }
 
     /// Downloaded icons must come from an image at least this big, or they look blurry.
     static let minimumPixels = 256
     /// Worth showing: the owner's own image, or a downloaded one that's sharp enough.
-    var isUsable: Bool { !png.isEmpty && (custom || sourcePixels >= Self.minimumPixels) }
+    var isUsable: Bool { !png.isEmpty && (custom || isVector || sourcePixels >= Self.minimumPixels) }
 }
 
 extension VaultContents {

@@ -19,7 +19,11 @@ enum SiteIconFolder {
         var missing: [String] = []
         for site in c.iconSites.map(\.site).sorted() {
             if let icon = c.siteIcons[site], icon.isUsable {
-                try icon.png.write(to: folder.appendingPathComponent("\(site).png"), options: .atomic)
+                if let svg = icon.svg, !svg.isEmpty {
+                    try svg.write(to: folder.appendingPathComponent("\(site).svg"), options: .atomic)
+                } else {
+                    try icon.png.write(to: folder.appendingPathComponent("\(site).png"), options: .atomic)
+                }
                 written += 1
             } else {
                 missing.append(site)
@@ -30,7 +34,7 @@ enum SiteIconFolder {
 
         Each file is named after a website, e.g. github.com.png.
         To change an icon, replace its file with your own image, keeping the name
-        (PNG, JPG, HEIC, WebP, SVG or PDF; square images look best, 192 px or larger).
+        (SVG is best: it stays sharp. PNG, JPG, HEIC, WebP or PDF also work; square, 256 px or larger).
         Then in Asterism: Settings → Website Icons → Import from Folder… and choose this folder.
         Only new or changed files are imported. Get Icons never replaces icons you import.
 
@@ -53,7 +57,10 @@ enum SiteIconFolder {
             let site = file.deletingPathExtension().lastPathComponent.lowercased().trimmingCharacters(in: .whitespaces)
             guard sites.contains(site) else { result.unknownNames.append(file.lastPathComponent); continue }
             guard let data = try? Data(contentsOf: file) else { result.unreadable.append(file.lastPathComponent); continue }
-            if let current = c.siteIcons[site], current.png == data { result.unchanged += 1; continue }
+            if let current = c.siteIcons[site],
+               current.png == data || (current.svg != nil && current.svg == SVGIcon.sanitize(data)) {
+                result.unchanged += 1; continue
+            }
             guard let made = SiteIconFetcher.normalize(data, requireSquare: false) else {
                 result.unreadable.append(file.lastPathComponent); continue
             }

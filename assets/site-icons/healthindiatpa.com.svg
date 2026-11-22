@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48" role="img" aria-label="HealthIndia TPA H emblem">
+  <title>HealthIndia TPA H emblem</title>
+  <g fill="#78C24E" transform="translate(11 4.2)">
+    <circle cx="4.65" cy="4.65" r="4.65" />
+    <circle cx="21.35" cy="4.65" r="4.65" />
+    <path d="M0 12.6H9V18.8H17V12.6H26V28.8H23V39.6H17V23.2H9V39.6H3V28.8H0Z" />
+  </g>
+</svg>

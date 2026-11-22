@@ -16,7 +16,7 @@ All vault records: bank names, account numbers, customer IDs, logins, passwords,
 | Leaks via SQLite WAL/journal, temp files, search indexes | No database. One sealed blob is written atomically. Search runs only in memory while unlocked. The directory has `.metadata_never_index`. |
 | Leaks via clipboard | Copies are marked Concealed/Transient and kept off Universal Clipboard. Cleared after 20 s (only if still ours) and on lock and quit. |
 | Over-the-shoulder viewing | Everything sensitive is masked by default. Reveals auto-hide after 30 s. PINs, CVV and answers need Touch ID by default. |
-| Network exfiltration by the app itself | App Sandbox with **no** network entitlement. No third-party dependencies. |
+| Network exfiltration by the app itself | App Sandbox. The only network use is **Get Icons**, which runs when you ask and sends nothing but website addresses (no cookies, no third-party services). No third-party dependencies. |
 
 ## Not protected against
 - Malware or another process running as your user while the vault is unlocked (it could read memory or the screen, or log keystrokes).

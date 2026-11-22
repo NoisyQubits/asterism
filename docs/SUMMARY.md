@@ -41,6 +41,7 @@ Asterism (formerly *Bank Vault*) is a private, offline-first macOS vault. It hol
   - Name, photo, date of birth, emails, phones, address and family details.
   - ID numbers are read live from your documents.
   - **Social & research links:** Instagram, X, LinkedIn, GitHub, Facebook, YouTube, Website, ORCID, Google Scholar, DBLP, ResearchGate, Semantic Scholar, OpenReview and Other. You can enter a handle, an ID or a full link.
+  - **Export Links as Bookmarks…** saves those links as a bookmarks file for Chrome or Safari.
 
 ### Dashboard and usage tracking
 - **What's recorded:** every copy (which entry, which field, when). Never the value. The log is kept encrypted in the vault (`VaultContents.usage`).
@@ -105,6 +106,8 @@ tools/
   render-harness/    renders real views offscreen to PNG (no app launch)
   password-cleanup/  cleanup.py + review.html: local browser tool for sorting
                      exported accounts one by one (keep / change / delete)
+  bookmark-cleanup/  bookmarks.py + review.html: merges browser bookmark exports,
+                     removes duplicates and dead links, writes one clean file
 docs/
   HANDOFF.md   working notes, conventions and pitfalls
   SECURITY.md  threat model and key lifecycle

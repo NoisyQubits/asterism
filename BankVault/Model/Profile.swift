@@ -240,3 +240,31 @@ struct ProfileLink: Identifiable, Codable, Hashable {
         label = try c.decode(.label, default: "")
     }
 }
+
+extension Profile {
+    /// The profile's social and research links as a browser bookmarks file (Netscape format),
+    /// one folder per group. Only public profile links; nothing else from the vault.
+    func linksBookmarkFile(now: Date = Date()) -> String {
+        func esc(_ s: String) -> String {
+            s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+                .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+        }
+        let stamp = Int(now.timeIntervalSince1970)
+        var lines = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>",
+                     "<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">",
+                     "<TITLE>Bookmarks</TITLE>", "<H1>Bookmarks</H1>", "<DL><p>",
+                     "    <DT><H3 ADD_DATE=\"\(stamp)\">Profiles</H3>", "    <DL><p>"]
+        for group in ProfileLinkKind.Group.allCases {
+            let items = links.filter { $0.kind.group == group }.compactMap { l in l.url.map { (l.title, $0) } }
+            guard !items.isEmpty else { continue }
+            lines.append("        <DT><H3 ADD_DATE=\"\(stamp)\">\(group == .other ? "Links" : group.rawValue)</H3>")
+            lines.append("        <DL><p>")
+            for (title, url) in items {
+                lines.append("            <DT><A HREF=\"\(esc(url.absoluteString))\" ADD_DATE=\"\(stamp)\">\(esc(title))</A>")
+            }
+            lines.append("        </DL><p>")
+        }
+        lines += ["    </DL><p>", "</DL><p>"]
+        return lines.joined(separator: "\n") + "\n"
+    }
+}

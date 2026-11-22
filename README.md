@@ -1,47 +1,130 @@
-# Asterism
+<p align="center">
+  <img src="BankVault/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="160" alt="Asterism app icon">
+</p>
 
-A private, offline-first macOS vault (formerly Bank Vault) for bank accounts, net banking and mobile app logins, cards, and other credentials. It is unlocked with Touch ID through the Secure Enclave. Personal use; not distributed.
+<h1 align="center">Asterism</h1>
 
-**See [`docs/SUMMARY.md`](docs/SUMMARY.md) for everything the app does today.** The original spec is in `Banking Vault Specifications.md` for the full spec and `docs/SECURITY.md` for the threat model and key lifecycle.
+<p align="center">
+  <b>Your banks, cards, passwords and IDs in one vault that never leaves your Mac.</b><br>
+  Unlocked with Touch ID. Encrypted with a key that lives in the Secure Enclave. No account, no cloud, no sync.
+</p>
 
-## Build & install
+<p align="center">
+  <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple">
+  <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white">
+  <img alt="Encryption" src="https://img.shields.io/badge/encryption-AES--256--GCM-2f6fdf">
+  <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-none-1b7f4b">
+  <img alt="Network" src="https://img.shields.io/badge/network-off%20by%20default-5f6368">
+</p>
 
-Requirements: Xcode 26+, XcodeGen (`brew install xcodegen`), and a Mac with Touch ID.
+---
+
+## Why Asterism
+
+Most password managers want an account, a subscription and your data on their servers. Asterism takes the other route:
+
+- **Offline-first.** Everything lives in one encrypted file on your Mac. Nothing is uploaded, ever.
+- **Touch ID, for real.** The vault key is protected by the Secure Enclave. Add a new fingerprint and the key is invalidated, so only your recovery key gets you back in.
+- **Built for how you actually bank.** Customer IDs, IFSC codes, net-banking and transaction passwords, mobile app PINs, cards and security questions. Not just website logins.
+- **Zero dependencies.** Pure Swift and Apple frameworks. Nothing third-party to trust.
+
+## Features
+
+### 🔐 Vault and security
+- Touch ID unlock through the Secure Enclave, with a recovery key for emergencies and restores.
+- AES-256-GCM encryption, atomic saves, encrypted backups and an integrity check.
+- Auto-lock on a timer, on sleep, on screen lock and on user switch.
+- A Touch ID re-check before revealing or copying the most sensitive fields.
+- Copied secrets are concealed from clipboard history and cleared after 20 seconds.
+- The window can be hidden from screenshots and screen sharing.
+
+### 🏦 Everything in one place
+- **Banks:** accounts, net banking, transaction passwords, mobile app PINs, security questions and custom fields.
+- **Cards:** debit and credit cards with number, expiry, CVV and PIN, plus renewal reminders.
+- **Passwords & PINs:** websites, apps and PIN-only items with live **2FA codes**, passkey notes and backup codes. **Copy Next** copies the next unused code and marks it used.
+- **Documents:** Aadhaar (including Secure QR decoding), PAN, Passport, Driving Licence, Voter ID, Student ID, Vehicle RC and more, with images and validity dates.
+- **Profile:** your details, plus social and research links (GitHub, LinkedIn, ORCID, Google Scholar, OpenReview…), which you can export as a bookmarks file.
+
+### ⚡️ Quick Access
+Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> anywhere to open a menu-bar panel. Search, copy and grab a live 2FA code without leaving the app you're in.
+
+### 📊 Dashboard
+Weekly activity, most-used entries, recent copies, renewals due and a security overview. Asterism records *what* you copied and *when*, never the value, and keeps that record encrypted too. You can switch tracking off.
+
+### 🩺 Password health
+Asterism flags reused, weak and old passwords, then walks you through changing them. It also checks that your important accounts have 2FA and recovery set up. Its password generator builds passwords from your own word and number lists.
+
+### 🔁 Move in, move out
+- **Import passwords** from Apple Passwords, Chrome, Google, Edge, Firefox, Bitwarden and 1Password, with a preview and de-duplication.
+- **Import 2FA** from Google Authenticator transfer QR codes, `otpauth://` links, Aegis and 2FAS, or a camera scan.
+- **Export** to Apple Passwords or Chrome CSV, or to authenticator QR codes, behind Touch ID.
+- **Emergency Kit:** a password-protected PDF for family. Secrets are left out by default.
+
+### 🎨 Website icons, done right
+Crisp **SVG icons** where available; otherwise only images of at least 256 px are used, and smaller ones show initials. **Get Icons** asks only the website itself: no third-party icon services and no cookies. You can set your own icon for any site, including intranet IP addresses. A curated set of [site icons](assets/site-icons) is included.
+
+## Install
+
+**You need:** a Mac with Touch ID running macOS 15 or later, Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-./build.sh            # generate project, run tests, build Release (universal), install to ~/Applications/Asterism.app
-./build.sh --no-test
+brew install xcodegen
+git clone git@github.com:slantie/asterism.git
+cd asterism
+./build.sh
 ```
 
-For development: `xcodegen generate && open BankVault.xcodeproj`.
-Signing uses the local "Apple Development" identity (team set in `project.yml`). No provisioning profile is needed.
+`build.sh` generates the project, runs the tests, builds a universal Release build and installs it to `~/Applications/Asterism.app`. Use `./build.sh --no-test` to skip the tests.
 
-## Layout
+> **Signing:** the project signs with your local *Apple Development* identity. Set your own `DEVELOPMENT_TEAM` in `project.yml` before building.
+
+## First launch
+
+1. Open **Asterism** and create your vault.
+2. **Write down your recovery key** and store it somewhere safe and offline. It is the only way back in if Touch ID changes or you restore on a new Mac.
+3. Add your banks and cards, or import your passwords from a browser export.
+4. Delete the exported CSV afterwards. Asterism offers to move it to the Trash for you.
+
+## Privacy and security
+
+| | |
+|---|---|
+| **Where your data lives** | One AES-256-GCM encrypted file inside the app's sandbox container. |
+| **Who can open it** | Touch ID on this Mac (Secure Enclave key), or your recovery key. |
+| **What goes over the network** | Nothing, except website addresses when *you* click **Get Icons**. |
+| **What's tracked** | Nothing leaves the Mac. The optional usage log stores entry names and times, never secret values, inside the encrypted vault. |
+
+The full threat model, including what Asterism does **not** protect against, is in [`docs/SECURITY.md`](docs/SECURITY.md).
+
+> **A note on 2FA:** keeping a TOTP secret next to its password means a single unlock gives both factors. It's convenient, but weaker than keeping 2FA in a separate app. You decide per account.
+
+## Roadmap
+
+- [x] Encrypted vault with Touch ID, Secure Enclave and a recovery key
+- [x] Banks, cards, passwords, documents and profile
+- [x] 2FA codes, backup codes, Quick Access and the dashboard
+- [x] Import and export for passwords and authenticators
+- [x] Password health and the Emergency Kit
+- [x] SVG website icons
+- [ ] Password-protected portable export (Argon2id)
+- [ ] Unlock with iPhone
+
+## For developers
+
 ```
-BankVault/
-  App/        app entry, root view, window privacy
-  Core/       Crypto (AES-GCM, key slots, recovery key), Biometrics + Secure Enclave,
-              VaultFileStore (atomic encrypted file), VaultStore (state, unlock/lock, CRUD,
-              backup/restore, rotation), Support (settings, clipboard guard, auto-lock)
-  Model/      Codable records (all inside the encrypted payload), in-memory search
-  UI/         Setup / lock, main window, banks, cards, other items, settings
-BankVaultTests/  crypto, file store, history, search tests
+BankVault/        app sources (App, Core, Model, UI); the target is still named BankVault
+BankVaultTests/   crypto, import/export, documents, icons, profile and usage tests
+tools/            offscreen UI renderer, password and bookmark cleanup helpers
+docs/             SUMMARY (every feature), SECURITY (threat model), HANDOFF (conventions)
+assets/           bundled website icons
 ```
 
-## Decisions taken (spec §15)
-1. **Touch ID is mandatory for daily use.** The recovery key is only for recovery, re-enrollment and restore.
-2. **Old passwords/PINs** are kept only when you turn history on for that field (clock toggle in the editor). They are kept until you delete them, per field or all at once in Settings.
-3. **CVV** has an optional field. It needs Touch ID to reveal or copy. Leave it empty if you don't need it.
-4. **Backups** are manual only for now.
-5. **Offline, except Get Icons**, which downloads website icons only when asked. The iPhone unlock (Phase 4) is not built.
+- Run `xcodegen generate && open BankVault.xcodeproj` to work in Xcode.
+- Start with [`docs/SUMMARY.md`](docs/SUMMARY.md) for a tour of the codebase and its conventions.
+- The app icon is generated by [`docs/icon-generator.swift`](docs/icon-generator.swift).
 
-## Status
-- [x] Phase 1: crypto, Secure Enclave + Touch ID, recovery key, encrypted persistence, locking
-- [x] Phase 2: banks, accounts, web/mobile logins, cards, security questions, custom fields, other items, masking, reveal, secure copy, history, search, dashboard
-- [~] Phase 3: encrypted backup/restore and integrity check done. Markdown importer dropped (data is entered manually). Optional later: password-protected export (Argon2id).
-- [x] Passwords & PINs section (Website / App / PIN only / Other), live TOTP 2FA codes, passkey location notes
-- [x] CSV import from Google/Chrome, Apple Passwords/Safari, Firefox, Edge, Bitwarden, 1Password (preview, de-dupe, offer to trash the CSV)
-- [ ] Phase 4: iPhone unlock (feasibility first)
+The bundle ID, scheme and module stay `BankVault` so that existing vaults and Keychain keys keep working. Only user-facing text says *Asterism*.
 
-Note: storing a TOTP secret next to its password means one vault unlock gives both factors. That's convenient, but it's weaker than keeping 2FA in a separate app.
-App icon source: `docs/icon-generator.swift`.
+---
+
+<p align="center"><sub>Made for one Mac and one person. Your secrets, kept where they belong.</sub></p>

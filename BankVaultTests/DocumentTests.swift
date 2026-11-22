@@ -656,6 +656,23 @@ final class UsageTests: XCTestCase {
     }
 }
 
+final class ProfileLinksExportTests: XCTestCase {
+    func testLinksBecomeABookmarkFileGroupedByKind() {
+        var p = Profile()
+        p.name = "Secret Name"
+        p.links = [ProfileLink(kind: .github, value: "@someone"), ProfileLink(kind: .orcid, value: "0000-0002-1825-0097"),
+                   ProfileLink(kind: .other, value: "https://a.example/?x=1&y=2", label: "Blog <1>")]
+        let html = p.linksBookmarkFile()
+        XCTAssertTrue(html.contains(">Social</H3>"))
+        XCTAssertTrue(html.contains(">Research</H3>"))
+        XCTAssertTrue(html.contains("HREF=\"https://github.com/someone\""))
+        XCTAssertTrue(html.contains("https://orcid.org/0000-0002-1825-0097"))
+        XCTAssertTrue(html.contains("x=1&amp;y=2"))
+        XCTAssertTrue(html.contains("Blog &lt;1&gt;"))
+        XCTAssertFalse(html.contains("Secret Name"))
+    }
+}
+
 final class SVGIconTests: XCTestCase {
     let iconifyStyle = ##"<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 256 250"><defs><linearGradient id="g"><stop stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient></defs><path fill="url(#g)" d="M0 0h256v250H0z"/><circle cx="128" cy="125" r="60" fill="#0f0"/></svg>"##
 

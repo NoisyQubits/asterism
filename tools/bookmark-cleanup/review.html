@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmark Cleanup</title>
+<style>
+:root {
+  --bg: #f6f6f8; --panel: #fff; --line: #e4e4ea; --text: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6;
+  --accent: #0a66ff; --keep: #1f9d55; --del: #d93636; --warn: #c97a00; --chip: #efeff4; --sel: #e8f0ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161618; --panel: #1f1f22; --line: #313136; --text: #f2f2f5; --muted: #a1a1a8; --faint: #6c6c72;
+          --accent: #4c8dff; --keep: #3ccf7a; --del: #ff6262; --warn: #f2a53a; --chip: #2b2b30; --sel: #1d2b46; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+       background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+.progress { color: var(--muted); font-size: 13px; }
+.bar { width: 160px; height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--keep); }
+.spacer { flex: 1; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+         border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--faint); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.keep.on { background: var(--keep); border-color: var(--keep); color: #fff; }
+button.del.on { background: var(--del); border-color: var(--del); color: #fff; }
+input, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; }
+main { flex: 1; display: flex; min-height: 0; }
+aside { width: 270px; border-right: 1px solid var(--line); overflow: auto; padding: 12px 8px; background: var(--panel); }
+aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 10px 6px; }
+.f { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px; cursor: pointer; color: var(--text); }
+.f:hover { background: var(--chip); }
+.f.on { background: var(--sel); color: var(--accent); font-weight: 600; }
+.f .n { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+.f.sub { padding-left: 26px; }
+.f .tools { display: none; gap: 2px; }
+.f:hover .tools { display: inline-flex; }
+.f .tools span { color: var(--faint); padding: 0 3px; }
+.f .tools span:hover { color: var(--accent); }
+section { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { border-radius: 999px; padding: 3px 11px; background: var(--chip); border: 0; font-size: 13px; }
+.chip.on { background: var(--accent); color: #fff; }
+.bulk { display: none; gap: 6px; align-items: center; padding: 8px 18px; background: var(--sel); border-bottom: 1px solid var(--line); }
+.bulk.show { display: flex; }
+.list { flex: 1; overflow: auto; padding: 6px 12px 40px; }
+.group { font-size: 12px; font-weight: 650; color: var(--muted); margin: 14px 8px 4px; display: flex; gap: 8px; }
+.row { display: grid; grid-template-columns: 22px 1fr 230px 150px; gap: 10px; align-items: center;
+       padding: 7px 8px; border-radius: 9px; border: 1px solid transparent; }
+.row:hover { background: var(--panel); border-color: var(--line); }
+.row.cur { border-color: var(--accent); background: var(--panel); }
+.row.delete .t { text-decoration: line-through; color: var(--faint); }
+.t { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t[contenteditable="true"] { outline: 1px dashed var(--accent); border-radius: 4px; padding: 0 3px; }
+.u { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u a { color: inherit; text-decoration: none; }
+.u a:hover { color: var(--accent); text-decoration: underline; }
+.meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+.tag { font-size: 11px; border-radius: 5px; padding: 0 6px; background: var(--chip); color: var(--muted); }
+.tag.dead { background: color-mix(in srgb, var(--del) 18%, transparent); color: var(--del); }
+.tag.moved, .tag.slow { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.tag.why { background: transparent; color: var(--muted); font-style: italic; padding: 0; }
+.row input.folder { width: 100%; }
+.acts { display: flex; gap: 4px; justify-content: flex-end; }
+.acts button { padding: 4px 9px; font-size: 13px; }
+.empty { color: var(--muted); padding: 40px; text-align: center; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+         padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: .92; }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+.help { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bookmark Cleanup</h1>
+  <div class="bar"><i id="barFill"></i></div>
+  <span class="progress" id="progress"></span>
+  <span class="spacer"></span>
+  <span class="help"><kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Y</kbd> keep · <kbd>D</kbd> delete · <kbd>F</kbd> folder · <kbd>E</kbd> rename</span>
+  <button class="primary" id="exportBtn">Export Clean File</button>
+</header>
+<main>
+  <aside id="folders"></aside>
+  <section>
+    <div class="toolbar">
+      <div class="chips" id="chips"></div>
+      <span class="spacer"></span>
+      <input id="search" type="search" placeholder="Search title or link" style="width:260px">
+    </div>
+    <div class="bulk" id="bulk">
+      <strong id="bulkCount"></strong>
+      <button id="bulkKeep">Keep</button>
+      <button id="bulkDel">Delete</button>
+      <input id="bulkFolder" list="folderList" placeholder="Move to folder…" style="width:240px">
+      <button id="bulkMove">Move</button>
+      <span class="spacer"></span>
+      <button id="bulkNone">Clear selection</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+<datalist id="folderList"></datalist>
+<div class="toast" id="toast"></div>
+<script>
+let plan = { bookmarks: [], folders: [] };
+let view = { folder: null, chip: "all", q: "" };
+let selected = new Set();
+let cur = 0;
+let pending = new Map();
+let saveTimer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const CHIPS = [
+  ["all", "All"], ["todo", "To review"], ["keep", "Keeping"], ["delete", "Deleting"],
+  ["dupes", "Was duplicated"], ["dead", "Broken links"], ["moved", "Moved site"], ["nofolder", "No folder"],
+];
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+
+async function load() {
+  plan = await (await fetch("/api/plan")).json();
+  plan.folders = plan.folders || [];
+  render();
+}
+
+function change(b, fields) {
+  Object.assign(b, fields);
+  const p = pending.get(b.key) || { key: b.key };
+  Object.assign(p, fields);
+  pending.set(b.key, p);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 600);
+}
+
+async function save() {
+  const changes = [...pending.values()];
+  pending.clear();
+  const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ changes, folders: plan.folders }) });
+  if (!r.ok) toast("Couldn't save. Is bookmarks.py serve still running?");
+}
+
+function allFolders() {
+  const set = new Set(plan.folders);
+  for (const b of plan.bookmarks) if (b.folder) set.add(b.folder);
+  // parents too
+  for (const f of [...set]) { const parts = f.split("/"); for (let i = 1; i < parts.length; i++) set.add(parts.slice(0, i).join("/")); }
+  const order = (f) => { const i = plan.folders.indexOf(f); return i < 0 ? 9999 : i; };
+  return [...set].sort((a, b) => {
+    const ta = a.split("/")[0], tb = b.split("/")[0];
+    if (ta !== tb) return order(ta) - order(tb) || ta.localeCompare(tb);
+    return a.localeCompare(b);
+  });
+}
+
+function matches(b) {
+  if (view.folder !== null) {
+    if (view.folder === "") { if (b.folder) return false; }
+    else if (!(b.folder === view.folder || (b.folder || "").startsWith(view.folder + "/"))) return false;
+  }
+  switch (view.chip) {
+    case "todo": if (b.action !== "todo") return false; break;
+    case "keep": if (b.action !== "keep") return false; break;
+    case "delete": if (b.action !== "delete") return false; break;
+    case "dupes": if ((b.found || []).length < 2 && (b.old_folders || []).length < 2) return false; break;
+    case "dead": if (b.status !== "dead") return false; break;
+    case "moved": if (b.status !== "moved") return false; break;
+    case "nofolder": if (b.folder) return false; break;
+  }
+  if (view.q) {
+    const q = view.q.toLowerCase();
+    if (!((b.title || "").toLowerCase().includes(q) || (b.url || "").toLowerCase().includes(q) || (b.new_title || "").toLowerCase().includes(q))) return false;
+  }
+  return true;
+}
+
+function visible() { return plan.bookmarks.filter(matches); }
+
+function render() {
+  const bs = plan.bookmarks;
+  const done = bs.filter((b) => b.action !== "todo").length;
+  $("progress").textContent = `${done} of ${bs.length} decided · ${bs.filter((b) => b.action === "keep").length} keeping · ${bs.filter((b) => b.action === "delete").length} deleting`;
+  $("barFill").style.width = bs.length ? (100 * done / bs.length) + "%" : "0";
+
+  // folders
+  const folders = allFolders();
+  $("folderList").innerHTML = folders.map((f) => `<option value="${esc(f)}">`).join("");
+  const count = (f) => bs.filter((b) => b.action !== "delete" && (b.folder === f || (b.folder || "").startsWith(f + "/"))).length;
+  let h = `<div class="f ${view.folder === null ? "on" : ""}" data-f="__all">All bookmarks<span class="n">${bs.length}</span></div>`;
+  h += `<div class="f ${view.folder === "" ? "on" : ""}" data-f="">No folder<span class="n">${bs.filter((b) => !b.folder && b.action !== "delete").length}</span></div>`;
+  h += `<h2>Folders <span style="float:right;cursor:pointer" id="addFolder" title="New folder">＋</span></h2>`;
+  for (const f of folders) {
+    const depth = f.split("/").length - 1;
+    const name = f.split("/").pop();
+    h += `<div class="f ${depth ? "sub" : ""} ${view.folder === f ? "on" : ""}" data-f="${esc(f)}" style="${depth > 1 ? `padding-left:${10 + depth * 16}px` : ""}">
+            ${esc(name)}<span class="tools"><span data-up="${esc(f)}" title="Move up">↑</span><span data-ren="${esc(f)}" title="Rename">✎</span></span>
+            <span class="n">${count(f)}</span></div>`;
+  }
+  $("folders").innerHTML = h;
+
+  // chips
+  $("chips").innerHTML = CHIPS.map(([k, label]) => {
+    const n = k === "all" ? "" : ` ${plan.bookmarks.filter((b) => { const s = view.chip; view.chip = k; const m = matches(b); view.chip = s; return m; }).length}`;
+    return `<button class="chip ${view.chip === k ? "on" : ""}" data-chip="${k}">${label}${n}</button>`;
+  }).join("");
+
+  // list, grouped by host
+  const rows = visible();
+  cur = Math.min(cur, Math.max(rows.length - 1, 0));
+  if (!rows.length) { $("list").innerHTML = `<div class="empty">Nothing here.</div>`; updateBulk(); return; }
+  let out = "", last = null;
+  rows.forEach((b, i) => {
+    const g = b.host || "other links";
+    if (g !== last) { out += `<div class="group">${esc(g)}</div>`; last = g; }
+    const tags = [];
+    if (b.status === "dead") tags.push(`<span class="tag dead" title="${esc(b.checked)}">Broken${b.checked ? ": " + esc(b.checked) : ""}</span>`);
+    if (b.status === "moved") tags.push(`<span class="tag moved" title="${esc(b.checked)}">Moved → ${esc(new URL(b.checked).hostname)}</span>`);
+    if (b.status === "slow") tags.push(`<span class="tag slow">Didn't answer</span>`);
+    if ((b.found || []).length > 1) tags.push(`<span class="tag" title="In these profiles">In ${b.found.map(esc).join(", ")}</span>`);
+    else if ((b.found || []).length) tags.push(`<span class="tag">${esc(b.found[0])}</span>`);
+    if ((b.old_folders || []).length) tags.push(`<span class="tag" title="Where it was">was: ${b.old_folders.map(esc).join(" · ")}</span>`);
+    if (b.reason) tags.push(`<span class="tag why">${esc(b.reason)}</span>`);
+    out += `<div class="row ${b.action} ${i === cur ? "cur" : ""}" data-i="${i}">
+      <input type="checkbox" ${selected.has(b.key) ? "checked" : ""} data-sel="${esc(b.key)}">
+      <div style="min-width:0">
+        <div class="t" data-title="${i}">${esc(b.new_title || b.title || b.url)}</div>
+        <div class="u"><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.url)}</a></div>
+        <div class="meta">${tags.join("")}</div>
+      </div>
+      <input class="folder" list="folderList" value="${esc(b.folder)}" data-folder="${i}" placeholder="Folder">
+      <div class="acts">
+        <button class="keep ${b.action === "keep" ? "on" : ""}" data-act="keep" data-i="${i}">Keep</button>
+        <button class="del ${b.action === "delete" ? "on" : ""}" data-act="delete" data-i="${i}">Delete</button>
+      </div>
+    </div>`;
+  });
+  $("list").innerHTML = out;
+  updateBulk();
+}
+
+function updateBulk() {
+  $("bulk").classList.toggle("show", selected.size > 0);
+  $("bulkCount").textContent = `${selected.size} selected`;
+}
+
+function act(b, action) { change(b, { action: b.action === action ? "todo" : action }); }
+
+function rerender(keepScroll = true) {
+  const top = $("list").scrollTop;
+  render();
+  if (keepScroll) $("list").scrollTop = top;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const rows = visible();
+  if (t.dataset.chip) { view.chip = t.dataset.chip; cur = 0; render(); return; }
+  if (t.dataset.up !== undefined) {
+    e.stopPropagation();
+    const top = t.dataset.up.split("/")[0];
+    const order = allFolders().filter((f) => !f.includes("/"));
+    const i = order.indexOf(top);
+    if (i > 0) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; plan.folders = order; save(); render(); }
+    return;
+  }
+  if (t.dataset.ren !== undefined) {
+    e.stopPropagation();
+    const old = t.dataset.ren;
+    const name = prompt("Rename folder (use / for a subfolder):", old);
+    if (!name || name === old) return;
+    for (const b of plan.bookmarks) {
+      if (b.folder === old) change(b, { folder: name });
+      else if ((b.folder || "").startsWith(old + "/")) change(b, { folder: name + b.folder.slice(old.length) });
+    }
+    plan.folders = plan.folders.map((f) => (f === old ? name : f));
+    if (view.folder === old) view.folder = name;
+    render();
+    return;
+  }
+  if (t.id === "addFolder") {
+    const name = prompt("New folder name (use / for a subfolder, e.g. Work/Tools):");
+    if (name) { if (!plan.folders.includes(name)) plan.folders.push(name); save(); render(); }
+    return;
+  }
+  const f = t.closest(".f");
+  if (f) { view.folder = f.dataset.f === "__all" ? null : f.dataset.f; cur = 0; render(); $("list").scrollTop = 0; return; }
+  if (t.dataset.act) { const b = rows[+t.dataset.i]; act(b, t.dataset.act); cur = +t.dataset.i; rerender(); return; }
+  if (t.dataset.sel) { t.checked ? selected.add(t.dataset.sel) : selected.delete(t.dataset.sel); updateBulk(); return; }
+  const row = t.closest(".row");
+  if (row && t.tagName !== "A" && t.tagName !== "INPUT") { cur = +row.dataset.i; document.querySelectorAll(".row.cur").forEach((r) => r.classList.remove("cur")); row.classList.add("cur"); }
+});
+
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.folder !== undefined) {
+    const b = visible()[+t.dataset.folder];
+    const v = t.value.trim().replace(/^\/+|\/+$/g, "");
+    change(b, { folder: v, action: b.action === "todo" ? "keep" : b.action });
+    rerender();
+  }
+});
+
+document.addEventListener("dblclick", (e) => {
+  if (e.target.dataset.title !== undefined) editTitle(e.target);
+});
+
+function editTitle(el) {
+  const b = visible()[+el.dataset.title];
+  el.contentEditable = "true"; el.focus();
+  document.getSelection().selectAllChildren(el);
+  const done = (commit) => {
+    el.contentEditable = "false";
+    if (commit) { const v = el.textContent.trim(); change(b, { new_title: v && v !== b.title ? v : "" }); }
+    rerender();
+  };
+  el.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); done(true); } if (ev.key === "Escape") done(false); ev.stopPropagation(); };
+  el.onblur = () => done(true);
+}
+
+$("search").addEventListener("input", (e) => { view.q = e.target.value; cur = 0; render(); });
+
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) || document.activeElement.isContentEditable) {
+    if (e.key === "Escape") document.activeElement.blur();
+    return;
+  }
+  const rows = visible();
+  if (!rows.length) return;
+  const b = rows[cur];
+  const go = (i) => { cur = Math.max(0, Math.min(rows.length - 1, i)); rerender(); document.querySelector(".row.cur")?.scrollIntoView({ block: "nearest" }); };
+  switch (e.key.toLowerCase()) {
+    case "j": case "arrowdown": e.preventDefault(); go(cur + 1); break;
+    case "k": case "arrowup": e.preventDefault(); go(cur - 1); break;
+    case "y": act(b, "keep"); if (view.chip === "todo") rerender(); else go(cur + 1); break;
+    case "d": act(b, "delete"); if (view.chip === "todo") rerender(); else go(cur + 1); break;
+    case "f": e.preventDefault(); document.querySelector(".row.cur input.folder")?.focus(); break;
+    case "e": e.preventDefault(); const el = document.querySelector(".row.cur .t"); if (el) editTitle(el); break;
+    case "o": window.open(b.url, "_blank", "noopener"); break;
+    case "x": selected.has(b.key) ? selected.delete(b.key) : selected.add(b.key); rerender(); break;
+  }
+});
+
+function bulk(fields) {
+  for (const b of plan.bookmarks) if (selected.has(b.key)) change(b, typeof fields === "function" ? fields(b) : fields);
+  selected.clear(); rerender();
+}
+$("bulkKeep").onclick = () => bulk({ action: "keep" });
+$("bulkDel").onclick = () => bulk({ action: "delete" });
+$("bulkMove").onclick = () => {
+  const v = $("bulkFolder").value.trim().replace(/^\/+|\/+$/g, "");
+  if (!v) return;
+  bulk((b) => ({ folder: v, action: b.action === "todo" ? "keep" : b.action }));
+  $("bulkFolder").value = "";
+};
+$("bulkNone").onclick = () => { selected.clear(); rerender(); };
+
+$("exportBtn").onclick = async () => {
+  await save();
+  const left = plan.bookmarks.filter((b) => b.action === "todo").length;
+  if (left && !confirm(`${left} bookmarks are still undecided and will be left out. Export anyway?`)) return;
+  const r = await (await fetch("/api/export", { method: "POST" })).json();
+  toast("Saved " + r.path.split("/").pop() + " in your Bookmarks folder");
+};
+
+window.addEventListener("beforeunload", () => { if (pending.size) navigator.sendBeacon?.("/api/save", new Blob([JSON.stringify({ changes: [...pending.values()], folders: plan.folders })], { type: "application/json" })); });
+load();
+</script>
+</body>
+</html>

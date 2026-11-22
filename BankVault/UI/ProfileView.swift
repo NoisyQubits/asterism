@@ -43,6 +43,25 @@ struct ProfileView: View {
     @Environment(\.uiScale) private var zoom
     @State private var editing: IdentifiedProfile?
 
+    /// Saves the social and research links as a bookmarks file for Chrome or Safari.
+    private func exportLinks(_ p: Profile) {
+        guard p.links.contains(where: { $0.url != nil }) else {
+            ToastCenter.shared.show("Add links in Edit → Social & Research Links first", icon: "link")
+            return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.html]
+        panel.nameFieldStringValue = "Profile Links.html"
+        panel.message = "Only your public profile links are saved. Import this file into Chrome or Safari."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try Data(p.linksBookmarkFile().utf8).write(to: url, options: .atomic)
+            ToastCenter.shared.show("Saved \(p.links.count) link\(p.links.count == 1 ? "" : "s")", icon: "bookmark.fill")
+        } catch {
+            ToastCenter.shared.show("Couldn't save: \(error.localizedDescription)", icon: "exclamationmark.triangle.fill")
+        }
+    }
+
     var body: some View {
         let c = store.contents
         let p = c.profile
@@ -59,6 +78,7 @@ struct ProfileView: View {
                     ClipboardGuard.shared.copy(contactCard(p), sensitive: false)
                     ToastCenter.shared.copied("Contact card", sensitive: false)
                 },
+                MenuAction(title: "Export Links as Bookmarks…", icon: "bookmark") { exportLinks(p) },
             ])
 
             Form {

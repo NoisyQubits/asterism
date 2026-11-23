@@ -190,7 +190,7 @@ struct PasswordHealthReport {
     static func make(_ c: VaultContents, now: Date = Date()) -> PasswordHealthReport {
         var r = PasswordHealthReport()
         r.ignored = c.healthIgnored
-        for item in c.otherItems where !item.password.value.isEmpty {
+        for item in c.otherItems where item.kind.isLogin && !item.password.value.isEmpty {
             r.entries.append(PasswordEntry(source: .item(item.id), title: item.title.isEmpty ? "Untitled" : item.title,
                                            subtitle: item.username, url: item.url, username: item.username,
                                            password: item.password.value, changedAt: item.password.changedAt,

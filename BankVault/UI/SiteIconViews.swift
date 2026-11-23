@@ -76,6 +76,7 @@ extension View {
 }
 
 private struct SiteIconEditing: ViewModifier {
+    @Environment(\.themeAccent) private var accent
     let target: VaultTarget
     @EnvironmentObject private var store: VaultStore
     @ObservedObject private var loader = SiteIconLoader.shared
@@ -91,7 +92,7 @@ private struct SiteIconEditing: ViewModifier {
                 .overlay {
                     if dropping {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.accentColor, lineWidth: 3).padding(-4)
+                            .strokeBorder(accent, lineWidth: 3).padding(-4)
                     }
                 }
                 .contextMenu {

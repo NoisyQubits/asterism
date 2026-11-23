@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 /// Moves 2FA codes to another authenticator: QR codes on screen (nothing written to disk), or a text file.
 struct OTPExportSheet: View {
+    @Environment(\.themeAccent) private var accent
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.uiScale) private var zoom
@@ -111,7 +112,7 @@ struct OTPExportSheet: View {
                             }
                         }
                         .padding(.horizontal, 8 * zoom).padding(.vertical, 5 * zoom)
-                        .background(current ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6 * zoom))
+                        .background(current ? accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6 * zoom))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if let i = chosen.firstIndex(where: { $0.itemID == e.itemID }), mode == .single { index = i }

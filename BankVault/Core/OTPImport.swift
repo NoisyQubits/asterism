@@ -297,6 +297,36 @@ extension OTPImport {
         items.first { !$0.totp.value.isEmpty && secret(of: $0.totp.value) == account.secret }
     }
 
+    /// How an authenticator account relates to the vault, so you can tell what's safe to remove from the phone.
+    enum Status: Hashable {
+        /// This exact code is already saved in the item.
+        case saved(UUID)
+        /// The item looks like the same account but holds a different code: one of the two is stale.
+        case differentCode(UUID)
+        /// The vault has this login, without this code.
+        case missing(UUID)
+        /// Nothing in the vault looks like this account. It may be an old or closed account.
+        case noLogin
+
+        var itemID: UUID? {
+            switch self {
+            case .saved(let id), .differentCode(let id), .missing(let id): id
+            case .noLogin: nil
+            }
+        }
+    }
+
+    static func status(of account: OTPAccount, in items: [OtherItem]) -> Status {
+        if let dup = duplicate(of: account, in: items) { return .saved(dup.id) }
+        guard let best = candidates(for: account, in: items).first else { return .noLogin }
+        return best.totp.value.isEmpty ? .missing(best.id) : .differentCode(best.id)
+    }
+
+    /// Same site and user name. Two phone entries with the same key usually mean an old code was never deleted.
+    static func accountKey(_ account: OTPAccount) -> String {
+        squash(account.issuer.isEmpty ? account.name : account.issuer) + "|" + account.name.lowercased()
+    }
+
     /// Items that look like the same account: issuer matches the title or website,
     /// best first (same user name, then no 2FA yet).
     static func candidates(for account: OTPAccount, in items: [OtherItem]) -> [OtherItem] {

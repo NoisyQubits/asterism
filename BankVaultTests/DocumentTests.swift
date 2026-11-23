@@ -288,6 +288,28 @@ final class AuthenticatorImportTests: XCTestCase {
         XCTAssertEqual(item.title, "Google")
         XCTAssertEqual(OTPImport.secret(of: item.totp.value), g.secret)
     }
+
+    func testPhoneAccountsAreSortedIntoSavedMissingDifferentAndUnknown() {
+        var google = OtherItem(kind: .website)
+        google.title = "Google"; google.username = "a@b.c"
+        var github = OtherItem(kind: .website)
+        github.title = "GitHub"; github.username = "me"
+        github.totp = SecretValue("otpauth://totp/GitHub?secret=JBSWY3DPEHPK3PXP")
+        let items = [google, github]
+
+        let same = OTPAccount(issuer: "GitHub", name: "me", secret: TOTP.base32Decode("JBSWY3DPEHPK3PXP")!)
+        let rotated = OTPAccount(issuer: "GitHub", name: "me", secret: Data([9, 9, 9, 9, 9]))
+        let notSaved = OTPAccount(issuer: "Google", name: "a@b.c", secret: Data([1, 2, 3, 4, 5]))
+        let unknown = OTPAccount(issuer: "Dropbox", name: "x", secret: Data([5, 4, 3, 2, 1]))
+
+        XCTAssertEqual(OTPImport.status(of: same, in: items), .saved(github.id))
+        XCTAssertEqual(OTPImport.status(of: rotated, in: items), .differentCode(github.id))
+        XCTAssertEqual(OTPImport.status(of: notSaved, in: items), .missing(google.id))
+        XCTAssertEqual(OTPImport.status(of: unknown, in: items), .noLogin)
+        XCTAssertNil(OTPImport.Status.noLogin.itemID)
+        XCTAssertEqual(OTPImport.accountKey(same), OTPImport.accountKey(rotated))
+        XCTAssertNotEqual(OTPImport.accountKey(same), OTPImport.accountKey(notSaved))
+    }
 }
 
 final class PasswordHealthTests: XCTestCase {
@@ -732,5 +754,42 @@ final class SVGIconTests: XCTestCase {
         let out = dir.appendingPathComponent("out")
         _ = try SiteIconFolder.export(c, to: out)
         XCTAssertTrue(FileManager.default.fileExists(atPath: out.appendingPathComponent("example.com.svg").path))
+    }
+}
+
+final class NewRecordKindTests: XCTestCase {
+    func testAPIKeysStayOutOfPasswordToolsButGetReminders() {
+        var c = VaultContents()
+        var login = OtherItem(kind: .website, title: "Shop", username: "me")
+        login.password = SecretValue("hunter2")
+        var key = OtherItem(kind: .apiKey, title: "AWS deploy", username: "AKIAEXAMPLE")
+        key.password = SecretValue("abc123")
+        let soon = Calendar.current.date(byAdding: .day, value: 10, to: Date())!
+        key.replaceBy = DocDate.format(soon)
+        c.otherItems = [login, key]
+
+        XCTAssertEqual(PasswordHealthReport.make(c).entries.map(\.title), ["Shop"])
+        XCTAssertEqual(PasswordExport.logins(c).count, 1)
+        XCTAssertTrue(ExpiringItem.all(in: c).contains { $0.target == .other(key.id) })
+        XCTAssertEqual(ItemKind.apiKey.usernameLabel, "Key ID")
+        XCTAssertEqual(ItemKind.apiKey.passwordLabel, "Secret Key")
+    }
+
+    func testOlderItemsWithoutReplaceByStillOpen() throws {
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"website","title":"Old"}"#
+        let item = try JSONDecoder().decode(OtherItem.self, from: Data(json.utf8))
+        XCTAssertEqual(item.replaceBy, "")
+    }
+
+    func testInsurancePremiumDueIsARenewal() {
+        var policy = IDDocument(kind: .insurance)
+        policy.number = "123456789"
+        let due = Calendar.current.date(byAdding: .day, value: 5, to: Date())!
+        policy[DocKeys.premiumDue] = DocDate.format(due)
+        XCTAssertTrue(policy.validities.contains { $0.label == "Next Premium Due" })
+        var c = VaultContents()
+        c.documents = [policy]
+        XCTAssertEqual(ExpiringItem.all(in: c).first?.what, "Next Premium Due")
+        XCTAssertTrue(DocumentKind.investment.fields.contains { $0.key == "investmentType" })
     }
 }

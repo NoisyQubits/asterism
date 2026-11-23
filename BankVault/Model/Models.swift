@@ -199,7 +199,7 @@ struct Card: Identifiable, Codable, Hashable {
 // MARK: - Passwords & PINs (DigiLocker, app PINs, website logins…)
 
 enum ItemKind: String, Codable, CaseIterable, Identifiable {
-    case website, app, pin, other
+    case website, app, pin, apiKey, other
     var id: String { rawValue }
 
     var title: String {
@@ -207,6 +207,7 @@ enum ItemKind: String, Codable, CaseIterable, Identifiable {
         case .website: return "Website"
         case .app: return "App"
         case .pin: return "PIN only"
+        case .apiKey: return "API Key"
         case .other: return "Other"
         }
     }
@@ -216,6 +217,7 @@ enum ItemKind: String, Codable, CaseIterable, Identifiable {
         case .website: return "Websites"
         case .app: return "Apps"
         case .pin: return "PINs"
+        case .apiKey: return "API Keys"
         case .other: return "Other"
         }
     }
@@ -225,9 +227,24 @@ enum ItemKind: String, Codable, CaseIterable, Identifiable {
         case .website: return "globe"
         case .app: return "apps.iphone"
         case .pin: return "circle.grid.3x3.fill"
+        case .apiKey: return "chevron.left.forwardslash.chevron.right"
         case .other: return "lock.doc"
         }
     }
+
+    /// Logins people type into a website or app. API keys are secrets for programs, so they are
+    /// left out of Password Health, browser exports and the Emergency Kit.
+    var isLogin: Bool { self != .apiKey }
+
+    var usernameLabel: String {
+        switch self {
+        case .app: return "Login ID"
+        case .apiKey: return "Key ID"
+        default: return "User Name"
+        }
+    }
+
+    var passwordLabel: String { self == .apiKey ? "Secret Key" : "Password" }
 }
 
 struct OtherItem: Identifiable, Codable, Hashable {
@@ -247,6 +264,8 @@ struct OtherItem: Identifiable, Codable, Hashable {
     var totp = SecretValue()
     /// Where this account's passkey lives. Empty means no passkey. The passkey itself is not stored here.
     var passkeyLocation = ""
+    /// API keys: the date to replace the key by (DD/MM/YYYY), for renewal reminders.
+    var replaceBy = ""
     /// One-time recovery codes for this account's two-step verification.
     var backupCodes: [BackupCode] = []
     var tags: [String] = []
@@ -286,6 +305,7 @@ extension OtherItem {
         recoveryInfo = try c.decode(.recoveryInfo, default: SecretValue())
         totp = try c.decode(.totp, default: SecretValue())
         passkeyLocation = try c.decode(.passkeyLocation, default: "")
+        replaceBy = try c.decode(.replaceBy, default: "")
         backupCodes = try c.decode(.backupCodes, default: [])
         tags = try c.decode(.tags, default: [])
         notes = try c.decode(.notes, default: "")

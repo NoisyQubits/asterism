@@ -65,7 +65,7 @@ extension QuickCopy {
         case .document(let id):
             guard let doc = c.documents.first(where: { $0.id == id }) else { return [] }
             return list(
-                QuickCopy(doc.kind == .other ? "Number" : "\(doc.kind.shortTitle) No.", icon: "number", risk: .standard, value: doc.number),
+                QuickCopy(doc.kind.numberCopyLabel, icon: "number", risk: .standard, value: doc.number),
                 QuickCopy("Name", icon: "person", value: doc.holderName),
                 QuickCopy("DOB", icon: "gift", value: doc["dob"]),
                 QuickCopy("Address", icon: "house", value: doc["address"])
@@ -308,6 +308,7 @@ private struct QuickZoomRoot: ViewModifier {
             .zFont(.body)
             .controlSize(Zoom.controlSize(for: s))
             .environment(\.uiScale, s)
+            .modifier(ThemeRoot())
     }
 }
 
@@ -570,6 +571,7 @@ private struct QuickSearchView: View {
 }
 
 private struct QuickRow: View {
+    @Environment(\.themeAccent) private var accent
     let entry: QuickEntry
     let selected: Bool
     let fields: [QuickCopy]
@@ -629,7 +631,7 @@ private struct QuickRow: View {
         .padding(.vertical, 6 * zoom)
         .background {
             RoundedRectangle(cornerRadius: 9 * zoom, style: .continuous)
-                .fill(selected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(hovering ? 0.05 : 0))
+                .fill(selected ? accent.opacity(0.16) : Color.primary.opacity(hovering ? 0.05 : 0))
         }
         .onHover { hovering = $0 }
     }

@@ -41,9 +41,14 @@ Most password managers want an account, a subscription and your data on their se
 ### 🏦 Everything in one place
 - **Banks:** accounts, net banking, transaction passwords, mobile app PINs, security questions and custom fields.
 - **Cards:** debit and credit cards with number, expiry, CVV and PIN, plus renewal reminders.
+- **API keys:** AWS keys, GitHub tokens and SSH keys, with a *Replace By* reminder.
+- **Insurance & investments:** LIC and health policies with premium due dates, plus EPF, PPF, NPS, demat, mutual funds and FDs.
 - **Passwords & PINs:** websites, apps and PIN-only items with live **2FA codes**, passkey notes and backup codes. **Copy Next** copies the next unused code and marks it used.
 - **Documents:** Aadhaar (including Secure QR decoding), PAN, Passport, Driving Licence, Voter ID, Student ID, Vehicle RC and more, with images and validity dates.
 - **Profile:** your details, plus social and research links (GitHub, LinkedIn, ORCID, Google Scholar, OpenReview…), which you can export as a bookmarks file.
+
+### 🎨 Your look
+Light, Dark or follow the system, with your choice of accent colour across every window.
 
 ### ⚡️ Quick Access
 Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> anywhere to open a menu-bar panel. Search, copy and grab a live 2FA code without leaving the app you're in.
@@ -56,11 +61,11 @@ Asterism flags reused, weak and old passwords, then walks you through changing t
 
 ### 🔁 Move in, move out
 - **Import passwords** from Apple Passwords, Chrome, Google, Edge, Firefox, Bitwarden and 1Password, with a preview and de-duplication.
-- **Import 2FA** from Google Authenticator transfer QR codes, `otpauth://` links, Aegis and 2FAS, or a camera scan.
+- **Import 2FA** from Google Authenticator transfer QR codes, `otpauth://` links, Aegis and 2FAS, or a camera scan. Before you wipe your phone, it shows which codes are already saved, which are missing and which differ.
 - **Export** to Apple Passwords or Chrome CSV, or to authenticator QR codes, behind Touch ID.
 - **Emergency Kit:** a password-protected PDF for family. Secrets are left out by default.
 
-### 🎨 Website icons, done right
+### 🖼️ Website icons, done right
 Crisp **SVG icons** where available; otherwise only images of at least 256 px are used, and smaller ones show initials. **Get Icons** asks only the website itself: no third-party icon services and no cookies. You can set your own icon for any site, including intranet IP addresses. A curated set of [site icons](assets/site-icons) is included.
 
 ## Install

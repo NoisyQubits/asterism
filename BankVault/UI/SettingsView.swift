@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.menuBarIcon) private var menuBarIcon = true
     @AppStorage(SettingsKey.quickAccessHotKey) private var quickHotKey = true
     @AppStorage(SettingsKey.trackUsage) private var trackUsage = true
+    @AppStorage(SettingsKey.accent) private var accent = AppTheme.Accent.system.rawValue
+    @AppStorage(SettingsKey.appearance) private var appearance = AppTheme.Appearance.system.rawValue
     @State private var confirmClearUsage = false
 
     @State private var working = false
@@ -26,6 +28,18 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent {
+                    ZSegmented(selection: $appearance, options: AppTheme.Appearance.allCases.map { ($0.rawValue, $0.title, nil) })
+                        .zFrame(width: 260)
+                } label: { RowLabel(title: "Appearance", icon: "circle.lefthalf.filled") }
+                LabeledContent {
+                    AccentPicker(selection: $accent)
+                } label: { RowLabel(title: "Accent Colour", icon: "paintpalette") }
+            } header: {
+                SectionHeader(title: "Appearance", icon: "paintbrush")
+            }
+
             Section {
                 AutoLockPicker(selection: $autoLock)
                 ClipboardPicker(selection: $clipboardClear)

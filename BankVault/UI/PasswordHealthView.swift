@@ -235,6 +235,7 @@ private struct HealthRow: View {
 
 /// Guides one password change: open the site, use a generated password, save once the site accepts it.
 struct ChangePasswordSheet: View {
+    @Environment(\.themeAccent) private var accent
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.uiScale) private var zoom
@@ -329,7 +330,7 @@ struct ChangePasswordSheet: View {
                 .zFont(.callout, weight: .bold)
                 .foregroundStyle(.white)
                 .zFrame(width: 24, height: 24)
-                .background(Color.accentColor, in: Circle())
+                .background(accent, in: Circle())
             VStack(alignment: .leading, spacing: 8 * zoom) {
                 Text(title).zFont(.headline)
                 Text(detail).zFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

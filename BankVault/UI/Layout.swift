@@ -174,6 +174,7 @@ struct ZButtonStyle: ButtonStyle {
     }
 
     private struct ZButtonBody: View {
+        @Environment(\.themeAccent) private var accent
         let configuration: ButtonStyleConfiguration
         let prominent: Bool
         let size: Size
@@ -190,7 +191,7 @@ struct ZButtonStyle: ButtonStyle {
                 .padding(.vertical, (size == .regular ? 7 : size == .compact ? 5 : 0) * zoom)
                 .frame(minWidth: (size == .regular ? 72 : 28) * zoom, minHeight: (size == .regular ? 0 : 28) * zoom)
                 .background {
-                    shape.fill(prominent ? AnyShapeStyle(Color.accentColor.gradient)
+                    shape.fill(prominent ? AnyShapeStyle(accent.gradient)
                                : AnyShapeStyle(Color.primary.opacity(configuration.isPressed ? 0.14 : 0.08)))
                 }
                 .overlay {
@@ -243,6 +244,8 @@ struct ZMenuPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
+    /// Longer titles are cut short with "…" (the list still shows them in full).
+    var maxTitleWidth: CGFloat? = nil
     @Environment(\.uiScale) private var zoom
     @State private var open = false
 
@@ -252,6 +255,7 @@ struct ZMenuPicker<Value: Hashable>: View {
         } label: {
             HStack(spacing: 6 * zoom) {
                 Text(currentTitle).zFont(.body).lineLimit(1)
+                    .frame(maxWidth: maxTitleWidth.map { $0 * zoom }, alignment: .leading)
                 Image(systemName: "chevron.up.chevron.down").zFont(.caption, weight: .semibold).foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary)

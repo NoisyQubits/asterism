@@ -31,10 +31,14 @@ Asterism (formerly *Bank Vault*) is a private, offline-first macOS vault. It hol
 - **Cards:** debit and credit cards with number, expiry, CVV and PIN, plus renewal reminders.
 - **Passwords & PINs:** websites, apps, PIN-only and other items, with:
   - Live TOTP 2FA codes and passkey notes.
+  - **API keys:** console, key ID, a Touch ID–protected secret (multi-line, for SSH keys) and a **Replace By** date shown in Renewals Due. API keys are left out of Password Health, browser exports and the Emergency Kit.
   - Backup codes with **Copy Next**, which copies the next code and marks it used.
   - Recovery info.
 - **Documents:**
-  - Aadhaar, PAN, Passport, Driving Licence, Voter ID, Student ID, Vehicle RC and Other.
+  - Aadhaar, PAN, Passport, Driving Licence, Voter ID, Student ID, Vehicle RC, Insurance, Investment and Other.
+  - **Insurance:** insurer, plan, cover, premium, next premium due, nominee, TPA and member ID.
+  - **Investment:** EPF, PPF, NPS, demat, mutual fund, FD or bonds, with account/UAN/PRAN/folio, nominee and maturity date.
+  - Premium due dates and maturity dates appear in **Renewals Due**.
   - Each type has its own fields, plus images and validity dates.
   - QR data, including decoding the Aadhaar Secure QR.
 - **Profile:**
@@ -58,6 +62,9 @@ Asterism (formerly *Bank Vault*) is a private, offline-first macOS vault. It hol
 - **All Usage:** each entry's count per field, filtered by 7 days, 30 days, year or all time, with search.
 - **Settings → Privacy:** turn tracking on or off, and clear the history.
 
+### Appearance
+- **Settings → Appearance:** System, Light or Dark, and an accent colour (macOS's or one of ten). It applies to every window, sheet and Quick Access. Views use `@Environment(\.themeAccent)` or `.tint` instead of `Color.accentColor`.
+
 ### Quick Access (menu bar)
 - Opens from the menu bar or the ⌃⌥⌘V shortcut. The panel doesn't take focus from your current app.
 - Search, keyboard copying, and a home screen with pinned details, pinned accounts and live 2FA codes.
@@ -76,6 +83,7 @@ Asterism (formerly *Bank Vault*) is a private, offline-first macOS vault. It hol
   - `otpauth://` links.
   - Aegis and 2FAS JSON.
   - Camera scanning and screenshots.
+  - **Phone check before clearing:** each account read from the phone is marked *Saved*, *Missing*, *Different code saved* (one is stale; both live codes are shown) or *No login in Asterism*, and accounts listed twice are flagged. The last screen lists what you marked as not needed and warns if a transfer QR was skipped.
 - **Authenticator export:**
   - One QR per account.
   - Google Authenticator migration QRs.

@@ -14,6 +14,8 @@ enum SettingsKey {
     static let trackUsage = "trackUsage"
     static let menuBarIcon = "menuBarIcon"
     static let quickAccessHotKey = "quickAccessHotKey"
+    static let accent = "themeAccent"
+    static let appearance = "themeAppearance"
 }
 
 enum VaultSettings {

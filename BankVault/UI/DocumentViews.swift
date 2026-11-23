@@ -77,7 +77,7 @@ struct DocumentFace: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(doc.kind == .studentID && !doc["institute"].isEmpty ? doc["institute"] : doc.kind.issuer)
+                    Text(doc.cardIssuer)
                         .zFont(.caption2, weight: .semibold)
                         .textCase(.uppercase)
                         .opacity(0.75)
@@ -89,7 +89,7 @@ struct DocumentFace: View {
             }
             Spacer(minLength: 6)
             HStack(alignment: .center, spacing: 12 * zoom) {
-                photo
+                if doc.kind.showsPhoto { photo }
                 VStack(alignment: .leading, spacing: 3 * zoom) {
                     Text(doc.holderName.isEmpty ? " " : doc.holderName.uppercased())
                         .zFont(.callout, weight: .semibold).lineLimit(2).minimumScaleFactor(0.8)
@@ -143,6 +143,12 @@ struct DocumentFace: View {
         case .studentID where !doc["program"].isEmpty: lines.append(doc["program"])
         case .drivingLicence where !doc["vehicleClasses"].isEmpty: lines.append(doc["vehicleClasses"].replacingOccurrences(of: ",", with: " · "))
         case .vehicleRC where !doc["makeModel"].isEmpty: lines.append(doc["makeModel"])
+        case .insurance:
+            if !doc["cover"].isEmpty { lines.append("Cover ₹\(doc["cover"])") }
+            if let due = DocDate.parse(doc[DocKeys.premiumDue]) { lines.append("Premium due \(DocDate.format(due))") }
+        case .investment:
+            if !doc["amount"].isEmpty { lines.append("₹\(doc["amount"])") }
+            if !doc["nominee"].isEmpty { lines.append("Nominee \(doc["nominee"])") }
         default: break
         }
         if !doc["bloodGroup"].isEmpty && lines.count < 3 { lines.append("Blood \(doc["bloodGroup"])") }
@@ -164,6 +170,8 @@ struct DocumentFace: View {
         case .voterID: return [c(0.38, 0.34, 0.34), c(0.58, 0.53, 0.50)]
         case .studentID: return [c(0.55, 0.16, 0.24), c(0.82, 0.34, 0.40)]
         case .vehicleRC: return [c(0.20, 0.42, 0.20), c(0.42, 0.64, 0.30)]
+        case .insurance: return [c(0.70, 0.14, 0.26), c(0.90, 0.36, 0.40)]
+        case .investment: return [c(0.08, 0.40, 0.34), c(0.16, 0.62, 0.48)]
         case .other: return [c(0.40, 0.28, 0.65), c(0.62, 0.46, 0.86)]
         }
     }
@@ -182,7 +190,7 @@ struct DocumentDetailView: View {
     var body: some View {
         VStack(spacing: 0) {
             DetailActionBar(quick: QuickCopy.list(
-                QuickCopy(doc.kind == .other ? "Number" : "\(doc.kind.shortTitle) No.",
+                QuickCopy(doc.kind.numberCopyLabel,
                           icon: "number", risk: .standard, value: doc.number),
                 QuickCopy("Name", icon: "person", value: doc.holderName),
                 QuickCopy("DOB", icon: "gift", value: doc["dob"]),
@@ -507,6 +515,7 @@ enum DocImageIO {
 }
 
 struct DocImageTile: View {
+    @Environment(\.themeAccent) private var accent
     let image: DocImage
     let action: () -> Void
     @Environment(\.uiScale) private var zoom
@@ -528,7 +537,7 @@ struct DocImageTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10 * zoom, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 10 * zoom, style: .continuous)
-                        .strokeBorder(hovering ? Color.accentColor.opacity(0.6) : Color.panelStroke, lineWidth: hovering ? 1.5 : 1)
+                        .strokeBorder(hovering ? accent.opacity(0.6) : Color.panelStroke, lineWidth: hovering ? 1.5 : 1)
                 }
                 Label(image.slot.title, systemImage: image.slot.icon)
                     .labelStyle(TightLabelStyle())
@@ -870,6 +879,7 @@ struct DocFieldInput: View {
 
 /// Single- or multi-select chips. Used instead of menus: every option is one click away.
 struct ChipPicker: View {
+    @Environment(\.themeAccent) private var accent
     let options: [String]
     let selected: Set<String>
     let toggle: (String) -> Void
@@ -888,7 +898,7 @@ struct ChipPicker: View {
                         .padding(.horizontal, 10 * zoom)
                         .padding(.vertical, 4 * zoom)
                         .background {
-                            Capsule().fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)))
+                            Capsule().fill(on ? AnyShapeStyle(accent.gradient) : AnyShapeStyle(Color.primary.opacity(0.07)))
                         }
                         .overlay { if !on { Capsule().strokeBorder(Color.panelStroke) } }
                         .contentShape(Capsule())
@@ -926,6 +936,7 @@ struct DocDateInput: View {
 }
 
 struct DocImageInput: View {
+    @Environment(\.themeAccent) private var accent
     let slot: DocImageSlot
     @Binding var images: [DocImage]
     /// Shown when there's no stored picture, e.g. a QR redrawn from its text.
@@ -971,7 +982,7 @@ struct DocImageInput: View {
         .background {
             if targeted {
                 RoundedRectangle(cornerRadius: 8 * zoom, style: .continuous)
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                    .strokeBorder(accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                     .padding(-6 * zoom)
             }
         }

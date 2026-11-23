@@ -74,8 +74,8 @@ struct OtherItemDetailView: View {
     var body: some View {
         VStack(spacing: 0) {
         DetailActionBar(quick: QuickCopy.list(
-            QuickCopy("User Name", icon: "person.crop.circle", value: item.username),
-            QuickCopy("Password", icon: "key", risk: .standard, value: item.password.value),
+            QuickCopy(item.kind.usernameLabel, icon: item.kind == .apiKey ? "number" : "person.crop.circle", value: item.username),
+            QuickCopy(item.kind.passwordLabel, icon: "key", risk: item.kind == .apiKey ? .high : .standard, value: item.password.value),
             QuickCopy("PIN", icon: "circle.grid.3x3", risk: .high, value: item.pin.value),
             TOTP(item.totp.value).map { totp in QuickCopy("Code", icon: "lock.badge.clock", risk: .standard) { totp.code() } },
             QuickCopy.nextBackupCode(item)
@@ -90,9 +90,18 @@ struct OtherItemDetailView: View {
                     EntryIcon(target: .other(item.id), size: 64) { IconTile(symbol: item.kind.icon, color: item.kind.color, size: 64) }
                         .siteIconEditing(.other(item.id))
                 }
-                FieldRow(label: "Website", value: item.url, icon: "globe", isURL: true)
-                FieldRow(label: "User Name", value: item.username, icon: "person.crop.circle", monospaced: true)
-                SecretRow(label: "Password", secret: item.password, icon: "key")
+                FieldRow(label: item.kind == .apiKey ? "Console" : "Website", value: item.url, icon: "globe", isURL: true)
+                FieldRow(label: item.kind.usernameLabel, value: item.username,
+                         icon: item.kind == .apiKey ? "number" : "person.crop.circle", monospaced: true)
+                SecretRow(label: item.kind.passwordLabel, secret: item.password, icon: "key",
+                          risk: item.kind == .apiKey ? .high : .standard)
+                if let date = DocDate.parse(item.replaceBy) {
+                    let status = ExpiryStatus(date) ?? .valid
+                    LabeledContent {
+                        Text(status == .expired ? "Overdue · \(DocDate.format(date))" : "\(DocDate.format(date)) · \(DocDate.relative(date))")
+                            .foregroundStyle(status == .valid ? AnyShapeStyle(.primary) : AnyShapeStyle(.orange))
+                    } label: { RowLabel(title: "Replace By", icon: "calendar.badge.exclamationmark") }
+                }
                 SecretRow(label: "PIN", secret: item.pin, icon: "circle.grid.3x3", risk: .high)
                 if let totp = TOTP(item.totp.value) { TOTPRow(totp: totp) }
                 SecretRow(label: "Recovery Info", secret: item.recoveryInfo, icon: "lifepreserver", risk: .high)
@@ -141,6 +150,7 @@ struct OtherItemDetailView: View {
 }
 
 struct TOTPRow: View {
+    @Environment(\.themeAccent) private var accent
     let totp: TOTP
 
     var body: some View {
@@ -155,7 +165,7 @@ struct TOTPRow: View {
                         .privacySensitive()
                     Gauge(value: Double(remaining), in: 0...Double(totp.period)) { EmptyView() }
                         .gaugeStyle(.accessoryCircularCapacity)
-                        .tint(remaining <= 5 ? .red : .accentColor)
+                        .tint(remaining <= 5 ? .red : accent)
                         .scaleEffect(0.4)
                         .frame(width: 20, height: 20)
                         .help("\(remaining)s left")
@@ -211,6 +221,14 @@ struct OtherItemEditorView: View {
                     IconField(title: "Website", icon: "globe", text: $draft.url, prompt: "example.com")
                     IconField(title: "User Name", icon: "person.crop.circle", text: $draft.username)
                     SecretInput(label: "Password", secret: $draft.password, icon: "key", generator: true)
+                case .apiKey:
+                    IconField(title: "Console", icon: "globe", text: $draft.url, prompt: "console.aws.amazon.com")
+                    IconField(title: "Key ID", icon: "number", text: $draft.username, prompt: "Access key ID or key name")
+                    SecretInput(label: "Secret Key", secret: $draft.password, icon: "key", risk: .high, multiline: true)
+                    IconField(title: "Replace By", icon: "calendar.badge.exclamationmark", text: $draft.replaceBy, prompt: "DD/MM/YYYY")
+                    if !draft.replaceBy.isEmpty && DocDate.parse(draft.replaceBy) == nil {
+                        Text("Use DD/MM/YYYY, for example 31/03/2027.").zFont(.caption).foregroundStyle(.orange)
+                    }
                 case .other:
                     IconField(title: "Website", icon: "globe", text: $draft.url, prompt: "example.com")
                     IconField(title: "User Name", icon: "person.crop.circle", text: $draft.username)
@@ -220,7 +238,7 @@ struct OtherItemEditorView: View {
                 IconField(title: "Notes", icon: "note.text", text: $draft.notes, multiline: true)
             }
 
-            if draft.kind != .pin || !draft.backupCodes.isEmpty {
+            if (draft.kind != .pin && draft.kind != .apiKey) || !draft.backupCodes.isEmpty {
                 BackupCodesEditor(codes: $draft.backupCodes)
             }
 
@@ -293,6 +311,7 @@ struct OtherItemEditorView: View {
         case .app: return "CRED"
         case .pin: return "DigiLocker, SIM, locker"
         case .website: return "Amazon"
+        case .apiKey: return "AWS · deploy key, GitHub token, SSH key"
         case .other: return "DigiLocker"
         }
     }

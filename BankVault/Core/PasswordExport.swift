@@ -27,7 +27,7 @@ enum PasswordExport {
     /// Every saved login with a password: website and app items, plus banks' net banking logins.
     static func logins(_ c: VaultContents) -> [Login] {
         var out: [Login] = []
-        for item in c.otherItems where item.kind != .pin && !item.password.value.isEmpty {
+        for item in c.otherItems where item.kind != .pin && item.kind.isLogin && !item.password.value.isEmpty {
             let title = item.title.isEmpty ? item.host : item.title
             out.append(Login(source: .item(item.id), title: title, url: webURL(item.url),
                              username: item.username, password: item.password.value, notes: item.notes,

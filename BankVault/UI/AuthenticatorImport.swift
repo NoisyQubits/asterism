@@ -16,7 +16,21 @@ struct AuthenticatorImportSheet: View {
         var account: OTPAccount
         var selected: Bool
         var target: OTPImport.Target
-        var duplicateOf: String?
+        var status: OTPImport.Status
+        /// The same site and user name appear more than once on the phone.
+        var onPhoneTwice = false
+        var isSaved: Bool { if case .saved = status { true } else { false } }
+    }
+
+    enum Filter: Hashable { case all, missing, different, saved }
+
+    /// What the check found, kept for the last screen.
+    struct Report {
+        var imported = 0
+        var alreadySaved = 0
+        var notNeeded: [String] = []
+        var incompleteTransfer: String?
+        var counterBased = 0
     }
 
     @State private var rows: [Row] = []
@@ -28,15 +42,16 @@ struct AuthenticatorImportSheet: View {
     @State private var skippedCounter = 0
     @State private var files: [URL] = []
     @State private var seenPayloads: Set<String> = []
-    @State private var imported: Int?
+    @State private var report: Report?
+    @State private var filter: Filter = .all
     @State private var trashMessage: String?
     /// Text read as soon as the sheet opens (used for previews).
     var initialText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14 * zoom) {
-            if let imported {
-                done(imported)
+            if let report {
+                done(report)
             } else {
                 header
                 sources
@@ -132,24 +147,57 @@ struct AuthenticatorImportSheet: View {
 
     // MARK: Review
 
+    private func isMissing(_ r: Row) -> Bool {
+        switch r.status { case .missing, .noLogin: true; default: false }
+    }
+    private func isDifferent(_ r: Row) -> Bool {
+        if case .differentCode = r.status { true } else { false }
+    }
+
     private var review: some View {
-        VStack(alignment: .leading, spacing: 8 * zoom) {
+        let missing = rows.filter(isMissing).count
+        let different = rows.filter(isDifferent).count
+        let saved = rows.filter(\.isSaved).count
+        let repeats = rows.filter(\.onPhoneTwice).count
+        return VStack(alignment: .leading, spacing: 8 * zoom) {
             HStack {
-                Text("\(rows.count) account\(rows.count == 1 ? "" : "s") found").zFont(.headline)
+                Text("\(rows.count) account\(rows.count == 1 ? "" : "s") on your phone").zFont(.headline)
                 if skippedCounter > 0 {
-                    Text("· \(skippedCounter) counter-based skipped").zFont(.callout).foregroundStyle(.secondary)
+                    Text("· \(skippedCounter) counter-based not checked").zFont(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("Check each code matches your phone").zFont(.caption).foregroundStyle(.secondary)
+                ZSegmented(selection: $filter, options: [(Filter.all, "All", nil),
+                                                         (.missing, "Missing \(missing)", nil),
+                                                         (.different, "Different \(different)", nil),
+                                                         (.saved, "Saved \(saved)", nil)])
             }
+            Text(summary(missing: missing, different: different, saved: saved, repeats: repeats))
+                .zFont(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 LazyVStack(spacing: 6 * zoom) {
                     ForEach($rows) { $row in
-                        ImportRow(row: $row, items: store.contents.otherItems)
+                        if shows(row) { ImportRow(row: $row, items: store.contents.otherItems) }
                     }
                 }
             }
         }
+    }
+
+    private func shows(_ row: Row) -> Bool {
+        switch filter {
+        case .all: true
+        case .missing: isMissing(row)
+        case .different: isDifferent(row)
+        case .saved: row.isSaved
+        }
+    }
+
+    private func summary(missing: Int, different: Int, saved: Int, repeats: Int) -> String {
+        var parts = ["\(saved) already saved in Asterism", "\(missing) missing"]
+        if different > 0 { parts.append("\(different) with a different code saved (sign in to see which one works)") }
+        var text = parts.joined(separator: ", ") + "."
+        if repeats > 0 { text += " \(repeats) are the same account listed more than once on your phone: usually only the newest works." }
+        return text + " Ticked accounts are saved; untick the ones you don't need."
     }
 
     private var footer: some View {
@@ -160,16 +208,35 @@ struct AuthenticatorImportSheet: View {
             }
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }.buttonStyle(.zBordered).keyboardShortcut(.cancelAction)
-            Button(count == 0 ? "Import" : "Import \(count)", action: performImport)
+            Button(count == 0 ? "Finish Check" : "Save \(count) & Finish", action: performImport)
                 .buttonStyle(.zProminent).keyboardShortcut(.defaultAction)
-                .disabled(count == 0)
+                .disabled(rows.isEmpty)
         }
     }
 
-    private func done(_ count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 14 * zoom) {
-            Label("Imported \(count) authenticator code\(count == 1 ? "" : "s")", systemImage: "checkmark.circle.fill")
-                .zFont(.title2, weight: .bold).foregroundStyle(.green)
+    private func done(_ r: Report) -> some View {
+        let checked = r.incompleteTransfer == nil && r.counterBased == 0
+        return VStack(alignment: .leading, spacing: 14 * zoom) {
+            Label(r.imported == 0 ? "Check finished" : "Saved \(r.imported) authenticator code\(r.imported == 1 ? "" : "s")",
+                  systemImage: checked ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .zFont(.title2, weight: .bold).foregroundStyle(checked ? .green : .orange)
+            Text("\(r.alreadySaved + r.imported) code\(r.alreadySaved + r.imported == 1 ? " is" : "s are") now in Asterism.")
+            if let incomplete = r.incompleteTransfer {
+                Label(incomplete, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if r.counterBased > 0 {
+                Label("\(r.counterBased) counter-based code\(r.counterBased == 1 ? " wasn't" : "s weren't") checked. Keep \(r.counterBased == 1 ? "it" : "them") on your phone.",
+                      systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+            if !r.notNeeded.isEmpty {
+                VStack(alignment: .leading, spacing: 4 * zoom) {
+                    Text("You marked these as not needed. They are not in Asterism, so delete them from your phone only if you're sure:")
+                        .zFont(.callout, weight: .semibold).fixedSize(horizontal: false, vertical: true)
+                    Text(r.notNeeded.joined(separator: " · ")).zFont(.callout).foregroundStyle(.secondary)
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Text("Before removing anything from your phone, sign in to one or two accounts using codes from Asterism to be sure they work.")
                 .fixedSize(horizontal: false, vertical: true)
             Text("Keeping your phone's authenticator as well is safer: with everything in one place, anyone who opens your vault has both your passwords and your codes.")
@@ -210,15 +277,21 @@ struct AuthenticatorImportSheet: View {
         }
         var added = 0
         for account in result.accounts where !rows.contains(where: { $0.account.secret == account.secret }) {
-            let items = store.contents.otherItems
-            if let dup = OTPImport.duplicate(of: account, in: items) {
-                rows.append(Row(account: account, selected: false, target: .item(dup.id), duplicateOf: dup.title))
-            } else {
-                let match = OTPImport.candidates(for: account, in: items).first
-                rows.append(Row(account: account, selected: true, target: match.map { .item($0.id) } ?? .newItem))
+            let status = OTPImport.status(of: account, in: store.contents.otherItems)
+            switch status {
+            case .saved(let id):
+                rows.append(Row(account: account, selected: false, target: .item(id), status: status))
+            case .differentCode(let id):
+                // One of the two codes is stale: leave it to you after checking which one the website accepts.
+                rows.append(Row(account: account, selected: false, target: .item(id), status: status))
+            case .missing(let id):
+                rows.append(Row(account: account, selected: true, target: .item(id), status: status))
+            case .noLogin:
+                rows.append(Row(account: account, selected: true, target: .newItem, status: status))
             }
             added += 1
         }
+        markRepeats()
         if result.accounts.isEmpty && result.problem == nil && result.skippedCounterBased == 0 {
             problem = source == "camera" ? nil : "No authenticator accounts found in the \(source)."
         } else if added > 0 {
@@ -270,13 +343,19 @@ struct AuthenticatorImportSheet: View {
         }
     }
 
+    private func markRepeats() {
+        var counts: [String: Int] = [:]
+        for row in rows { counts[OTPImport.accountKey(row.account), default: 0] += 1 }
+        for i in rows.indices { rows[i].onPhoneTwice = counts[OTPImport.accountKey(rows[i].account), default: 0] > 1 }
+    }
+
     private func remember(_ url: URL) {
         if !files.contains(url) { files.append(url) }
     }
 
     private func reset() {
         rows = []; seenPayloads = []; batchesSeen = []; batchSize = 0
-        skippedCounter = 0; message = nil; problem = nil
+        skippedCounter = 0; message = nil; problem = nil; filter = .all
     }
 
     /// Every QR code in a picture.
@@ -299,11 +378,25 @@ struct AuthenticatorImportSheet: View {
             }
         }
         scanning = false
-        if store.importAuthenticators(attach: attach, newItems: newItems) {
-            imported = attach.count + newItems.count
-            rows = []
-            seenPayloads = []
+        var r = Report()
+        r.alreadySaved = rows.filter(\.isSaved).count
+        r.notNeeded = rows.filter { !$0.selected && !$0.isSaved }.map { row in
+            row.account.name.isEmpty || row.account.issuer.isEmpty ? row.account.displayIssuer : "\(row.account.issuer) (\(row.account.name))"
         }
+        r.counterBased = skippedCounter
+        if batchSize > 1 {
+            let unread = (1...batchSize).filter { !batchesSeen.contains($0) }
+            if !unread.isEmpty {
+                r.incompleteTransfer = "Only \(batchesSeen.count) of \(batchSize) transfer QR codes were read, so some accounts weren't checked. Don't clear your phone yet."
+            }
+        }
+        if !attach.isEmpty || !newItems.isEmpty {
+            guard store.importAuthenticators(attach: attach, newItems: newItems) else { return }
+            r.imported = attach.count + newItems.count
+        }
+        report = r
+        rows = []
+        seenPayloads = []
     }
 
     private func trash() {
@@ -338,12 +431,17 @@ private struct ImportRow: View {
                     .foregroundStyle(row.selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
             }
             .buttonStyle(.plain)
-            .disabled(row.duplicateOf != nil)
+            .disabled(row.isSaved)
+            .help(row.selected ? "Will be saved in Asterism. Untick if you don't need it." : "Not needed")
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.account.displayIssuer).zFont(.body, weight: .medium).lineLimit(1)
                 if !row.account.name.isEmpty && !row.account.issuer.isEmpty {
                     Text(row.account.name).zFont(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                HStack(spacing: 6 * zoom) {
+                    statusBadge
+                    if row.onPhoneTwice { Badge(text: "On phone more than once", color: .purple) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -361,11 +459,11 @@ private struct ImportRow: View {
                 }
             }
 
-            if let dup = row.duplicateOf {
-                Text("Already in “\(dup)”").zFont(.callout).foregroundStyle(.secondary)
+            if row.isSaved {
+                Text("Nothing to do").zFont(.callout).foregroundStyle(.secondary)
                     .zFrame(width: 230, alignment: .trailing).lineLimit(1)
             } else {
-                ZMenuPicker(title: "Save to", selection: $row.target, options: targetOptions)
+                ZMenuPicker(title: "Save to", selection: $row.target, options: targetOptions, maxTitleWidth: 190)
                     .zFrame(width: 230, alignment: .trailing)
                     .disabled(!row.selected)
             }
@@ -373,7 +471,30 @@ private struct ImportRow: View {
         .padding(.horizontal, 12 * zoom)
         .padding(.vertical, 8 * zoom)
         .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9 * zoom, style: .continuous))
-        .opacity(row.selected || row.duplicateOf != nil ? 1 : 0.6)
+        .opacity(row.selected || row.isSaved ? 1 : 0.6)
+    }
+
+    private func title(_ id: UUID?) -> String {
+        items.first { $0.id == id }?.title ?? "an item"
+    }
+
+    @ViewBuilder private var statusBadge: some View {
+        switch row.status {
+        case .saved(let id): Badge(text: "Saved in “\(title(id))”", color: .green)
+        case .missing(let id): Badge(text: "Missing · “\(title(id))” has no 2FA", color: .orange)
+        case .noLogin: Badge(text: "Missing · no login in Asterism", color: .gray)
+        case .differentCode(let id):
+            HStack(spacing: 6 * zoom) {
+                Badge(text: "Different code in “\(title(id))”", color: .red)
+                if let saved = items.first(where: { $0.id == id }).flatMap({ TOTP($0.totp.value) }) {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text("Asterism: \(Self.grouped(saved.code(at: context.date)))")
+                            .zFont(.caption, design: .monospaced, monospacedDigit: true)
+                            .foregroundStyle(.secondary).privacySensitive()
+                    }
+                }
+            }
+        }
     }
 
     private var targetOptions: [(value: OTPImport.Target, title: String)] {

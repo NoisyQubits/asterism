@@ -333,6 +333,10 @@ struct ExpiringItem: Identifiable {
                 items.append(ExpiringItem(target: .document(doc.id), title: doc.displayName, what: v.label, date: v.date))
             }
         }
+        for item in c.otherItems where item.kind == .apiKey {
+            guard let date = DocDate.parse(item.replaceBy), (ExpiryStatus(date, now: now) ?? .valid) != .valid else { continue }
+            items.append(ExpiringItem(target: .other(item.id), title: item.title, what: "Replace API key", date: date))
+        }
         for card in c.cards {
             guard let m = card.expiryMonth, let y = card.expiryYear,
                   let first = Calendar.current.date(from: DateComponents(year: y, month: m, day: 1)),

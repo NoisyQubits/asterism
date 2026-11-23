@@ -53,6 +53,7 @@ extension ItemKind {
         case .website: return "Sites"
         case .app: return "Apps"
         case .pin: return "PINs"
+        case .apiKey: return "Keys"
         case .other: return "Other"
         }
     }
@@ -62,6 +63,7 @@ extension ItemKind {
         case .website: return .blue
         case .app: return .indigo
         case .pin: return .orange
+        case .apiKey: return .teal
         case .other: return .gray
         }
     }

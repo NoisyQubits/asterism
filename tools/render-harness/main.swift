@@ -51,6 +51,36 @@ MainActor.assumeIsolated {
             AuthenticatorImportSheet()
         } else if section == "auth-review" {
             AuthenticatorImportSheet(initialText: "otpauth://totp/Example:alex@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example otpauth://totp/GitHub:alexdoe?secret=GEZDGNBVGY3TQOJQ&issuer=GitHub otpauth://totp/Discord:alex?secret=MFRGGZDFMZTWQ2LK&issuer=Discord otpauth://totp/Amazon:alex@example.com?secret=KRSXG5CTMVRXEZLU&issuer=Amazon")
+        } else if section == "auth-check" {
+            // Demo accounts covering every status: saved, different code, missing, no login, listed twice.
+            AuthenticatorImportSheet(initialText: "otpauth://totp/Example%20Mail:alex@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Mail otpauth://totp/Social:alexdoe?secret=KRSXG5CTMVRXEZLU&issuer=Social otpauth://totp/Shopping:alex@example.com?secret=MZXW6YTBOI======&issuer=Shopping otpauth://totp/Dropbox:alex?secret=ONSWG4TFOQ======&issuer=Dropbox otpauth://totp/Dropbox:alex?secret=NBSWY3DP&issuer=Dropbox")
+        } else if section == "edit-apikey" || section == "detail-apikey" {
+            let key: OtherItem = {
+                var k = OtherItem(kind: .apiKey, category: "Work", title: "AWS deploy key", url: "https://console.aws.amazon.com", username: "AKIAIOSFODNN7EXAMPLE")
+                k.password = SecretValue("wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+                k.replaceBy = DocDate.format(Calendar.current.date(byAdding: .day, value: 12, to: Date())!)
+                return k
+            }()
+            if section == "edit-apikey" {
+                OtherItemEditorView(original: key, isNew: false) { _ in }
+            } else {
+                OtherItemDetailView(item: key, onEdit: {}).environmentObject(NavigationModel())
+            }
+        } else if section == "doc-insurance" || section == "edit-insurance" {
+            let policy: IDDocument = {
+                var d = IDDocument(kind: .insurance)
+                d.number = "912345678"
+                for (k, v) in ["policyType": "Health", "insurer": "Example Health Insurance", "plan": "Family Floater",
+                               "name": "Alex Doe", "insured": "Self, spouse", "nominee": "Sam Doe", "cover": "10,00,000",
+                               "premium": "18,400", "frequency": "Yearly", "tpa": "Example TPA", "memberID": "EX-12345"] { d[k] = v }
+                d[DocKeys.premiumDue] = DocDate.format(Calendar.current.date(byAdding: .day, value: 20, to: Date())!)
+                return d
+            }()
+            if section == "doc-insurance" {
+                DocumentDetailView(doc: policy, onEdit: {}).environmentObject(NavigationModel())
+            } else {
+                DocumentEditorView(original: policy, isNew: false) { _ in }
+            }
         } else if section == "change-pw" {
             ChangePasswordSheet(entry: PasswordHealthReport.make(store.contents).needingAttention[0]) { _ in }
         } else if section == "kit" {

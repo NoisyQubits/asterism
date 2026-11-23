@@ -5,7 +5,7 @@ import Foundation
 // encrypted payload, images included.
 
 enum DocumentKind: String, Codable, CaseIterable, Identifiable {
-    case aadhaar, pan, passport, drivingLicence, voterID, studentID, vehicleRC, other
+    case aadhaar, pan, passport, drivingLicence, voterID, studentID, vehicleRC, insurance, investment, other
     var id: String { rawValue }
 
     var title: String {
@@ -17,6 +17,8 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "Voter ID"
         case .studentID: return "Student ID"
         case .vehicleRC: return "Vehicle RC"
+        case .insurance: return "Insurance Policy"
+        case .investment: return "Investment"
         case .other: return "Other Document"
         }
     }
@@ -30,6 +32,8 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "Voter ID"
         case .studentID: return "Student ID"
         case .vehicleRC: return "RC"
+        case .insurance: return "Insurance"
+        case .investment: return "Investment"
         case .other: return "Other"
         }
     }
@@ -43,6 +47,8 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "Election Commission of India"
         case .studentID: return "Student Identity Card"
         case .vehicleRC: return "Certificate of Registration"
+        case .insurance: return "Insurance Policy"
+        case .investment: return "Savings & Investments"
         case .other: return "Document"
         }
     }
@@ -56,9 +62,24 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "checkmark.seal.fill"
         case .studentID: return "graduationcap.fill"
         case .vehicleRC: return "car.side.fill"
+        case .insurance: return "cross.case.fill"
+        case .investment: return "chart.line.uptrend.xyaxis"
         case .other: return "doc.text.fill"
         }
     }
+
+    /// Label on copy buttons for the main number.
+    var numberCopyLabel: String {
+        switch self {
+        case .insurance: return "Policy No."
+        case .investment: return "Account No."
+        case .other: return "Number"
+        default: return "\(shortTitle) No."
+        }
+    }
+
+    /// Whether the card shows a photo of the holder.
+    var showsPhoto: Bool { imageSlots.contains(.photo) }
 
     /// Label of the main identifier.
     var numberLabel: String {
@@ -70,6 +91,8 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "EPIC Number"
         case .studentID: return "Student ID"
         case .vehicleRC: return "Registration No."
+        case .insurance: return "Policy Number"
+        case .investment: return "Account / UAN / PRAN / Folio"
         case .other: return "Document Number"
         }
     }
@@ -83,6 +106,8 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return "ABC1234567"
         case .studentID: return "Enrolment / roll no."
         case .vehicleRC: return "GJ01AB1234"
+        case .insurance: return "Policy no."
+        case .investment: return "Account, UAN, PRAN or folio no."
         case .other: return "Number"
         }
     }
@@ -147,6 +172,33 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
                     .date("insuranceExpiry", "Insurance Valid Till"),
                     .date("pucExpiry", "PUC Valid Till"),
                     .address]
+        case .insurance:
+            return [.choice("policyType", "Type", icon: "square.grid.2x2", ["Life", "Term", "Health", "Vehicle", "Travel", "Home", "Other"]),
+                    .text("insurer", "Insurer", icon: "building.2", prompt: "LIC, Star Health…"),
+                    .text("plan", "Plan", icon: "doc.plaintext", prompt: "Jeevan Anand, Family Floater…"),
+                    .text("name", "Policy Holder", icon: "person"),
+                    .text("insured", "Insured Members", icon: "person.3", prompt: "Self, spouse, children"),
+                    .text("nominee", "Nominee", icon: "person.2"),
+                    .text("cover", "Sum Assured / Cover (₹)", icon: "indianrupeesign.circle", prompt: "10,00,000", mono: true),
+                    .text("premium", "Premium (₹)", icon: "indianrupeesign", prompt: "12,500", mono: true),
+                    .choice("frequency", "Premium Paid", icon: "repeat", ["Monthly", "Quarterly", "Half-yearly", "Yearly", "Single"]),
+                    .date(DocKeys.premiumDue, "Next Premium Due", icon: "calendar.badge.clock"),
+                    .date("startDate", "Start Date"),
+                    .expiryDate(label: "Valid Till / Maturity"),
+                    .text("tpa", "TPA", icon: "cross.case", prompt: "Health India TPA"),
+                    .text("memberID", "TPA / Member ID", icon: "person.text.rectangle", mono: true),
+                    .text("helpline", "Agent / Helpline", icon: "phone", prompt: "Name, phone")]
+        case .investment:
+            return [.choice("investmentType", "Type", icon: "square.grid.2x2",
+                            ["EPF", "PPF", "NPS", "Demat", "Mutual Fund", "Fixed Deposit", "Bonds", "Other"]),
+                    .text("institution", "Held With", icon: "building.columns", prompt: "EPFO, SBI, Zerodha, CAMS…"),
+                    .text("name", "Account Holder", icon: "person"),
+                    .text("dpID", "DP ID / Branch / Scheme", icon: "number", mono: true),
+                    .text("nominee", "Nominee", icon: "person.2"),
+                    .text("linkedBank", "Linked Bank Account", icon: "building.columns.circle", prompt: "Bank, last 4 digits"),
+                    .text("amount", "Amount / Contribution (₹)", icon: "indianrupeesign", mono: true),
+                    .date("openedOn", "Opened On"),
+                    .expiryDate(label: "Maturity Date")]
         case .other:
             return [.text("title", "Document Name", icon: "textformat", prompt: "Ration Card, ABHA, Birth Certificate…"),
                     .name, .text("authority", "Issued By", icon: "building.2"), .dob,
@@ -163,6 +215,7 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .voterID: return [.front, .back, .photo]
         case .studentID: return [.front, .back, .qr, .signature, .photo]
         case .vehicleRC: return [.front, .back, .qr]
+        case .insurance, .investment: return [.front, .back]
         case .other: return [.front, .back, .qr, .photo, .signature]
         }
     }
@@ -176,7 +229,7 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
         case .aadhaar: return trimmed.filter(\.isNumber)
         case .pan, .passport, .voterID, .vehicleRC: return trimmed.uppercased().filter { !$0.isWhitespace && $0 != "-" }
         case .drivingLicence: return trimmed.uppercased()
-        case .studentID, .other: return trimmed
+        case .studentID, .insurance, .investment, .other: return trimmed
         }
     }
 
@@ -220,7 +273,7 @@ enum DocumentKind: String, Codable, CaseIterable, Identifiable {
             if n.range(of: #"^([A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}|[0-9]{2}BH[0-9]{4}[A-Z]{1,2})$"#, options: .regularExpression) == nil {
                 return "Registration numbers usually look like GJ01AB1234."
             }
-        case .studentID, .other: break
+        case .studentID, .insurance, .investment, .other: break
         }
         return nil
     }
@@ -282,7 +335,8 @@ enum DocKeys {
     static let expiry = "expiryDate"
     static let number = "number"
     /// Dates that are tracked for renewal reminders and shown in the Validity section.
-    static let validity: Set<String> = ["expiryDate", "validityTR", "insuranceExpiry", "pucExpiry"]
+    static let premiumDue = "premiumDue"
+    static let validity: Set<String> = ["expiryDate", "validityTR", "insuranceExpiry", "pucExpiry", premiumDue]
 }
 
 enum DocImageSlot: String, Codable, CaseIterable, Identifiable {
@@ -355,7 +409,23 @@ struct IDDocument: Identifiable, Codable, Hashable {
     var displayName: String {
         if !nickname.isEmpty { return nickname }
         if kind == .other, !self["title"].isEmpty { return self["title"] }
-        return kind.title
+        let parts: [String]
+        switch kind {
+        case .insurance: parts = [self["insurer"], self["plan"]]
+        case .investment: parts = [self["investmentType"], self["institution"]]
+        default: parts = []
+        }
+        let named = parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        return named.isEmpty ? kind.title : named
+    }
+
+    /// The small line at the top of the card.
+    var cardIssuer: String {
+        switch kind {
+        case .studentID where !self["institute"].isEmpty: return self["institute"]
+        case .insurance where !self["policyType"].isEmpty: return "\(self["policyType"]) Insurance"
+        default: return kind.issuer
+        }
     }
 
     var lastFour: String { String(number.filter { $0.isLetter || $0.isNumber }.suffix(4)) }

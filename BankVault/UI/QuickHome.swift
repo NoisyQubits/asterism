@@ -4,6 +4,7 @@ import SwiftUI
 /// What the menu bar panel shows before you type: pinned details, pinned accounts and every 2FA code,
 /// each one click (or ⌘ number) from the clipboard.
 struct QuickHomeView: View {
+    @Environment(\.themeAccent) private var accent
     @EnvironmentObject private var store: VaultStore
     @EnvironmentObject private var controller: QuickAccessController
     @Environment(\.uiScale) private var zoom
@@ -47,7 +48,7 @@ struct QuickHomeView: View {
                                 }
                                 .padding(.horizontal, 10 * zoom).padding(.vertical, 5 * zoom)
                                 .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                                .background(Capsule().fill(on ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
+                                .background(Capsule().fill(on ? AnyShapeStyle(accent.gradient) : AnyShapeStyle(Color.primary.opacity(0.07))))
                                 .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
@@ -312,6 +313,7 @@ struct TargetIcon: View {
 }
 
 private struct CodeTile: View {
+    @Environment(\.themeAccent) private var accent
     let title: String
     let subtitle: String
     let totp: TOTP
@@ -336,7 +338,7 @@ private struct CodeTile: View {
                 ZStack {
                     Circle().stroke(Color.primary.opacity(0.12), lineWidth: 2.5 * zoom)
                     Circle().trim(from: 0, to: Double(left) / Double(totp.period))
-                        .stroke(left <= 5 ? Color.orange : Color.accentColor, style: StrokeStyle(lineWidth: 2.5 * zoom, lineCap: .round))
+                        .stroke(left <= 5 ? Color.orange : accent, style: StrokeStyle(lineWidth: 2.5 * zoom, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Text("\(left)").zFont(.caption2, monospacedDigit: true).foregroundStyle(.secondary)
                 }

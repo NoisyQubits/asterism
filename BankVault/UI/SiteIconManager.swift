@@ -95,6 +95,7 @@ struct SiteIconManagerSheet: View {
 }
 
 private struct IconManagerRow: View {
+    @Environment(\.themeAccent) private var accent
     let entry: SiteIconManagerSheet.Entry
     @EnvironmentObject private var store: VaultStore
     @ObservedObject private var loader = SiteIconLoader.shared
@@ -146,7 +147,7 @@ private struct IconManagerRow: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         }
         .padding(.horizontal, 10 * zoom).padding(.vertical, 6 * zoom)
-        .background(dropping ? Color.accentColor.opacity(0.15) : Color.clear,
+        .background(dropping ? accent.opacity(0.15) : Color.clear,
                     in: RoundedRectangle(cornerRadius: 8 * zoom, style: .continuous))
         .onDrop(of: [.image, .fileURL], isTargeted: $dropping) { providers in
             SiteIconActions.load(providers, site: entry.site, store: store)

@@ -114,6 +114,7 @@ struct ZoomRoot: ViewModifier {
             .zFont(.body)
             .controlSize(Zoom.controlSize(for: scale))
             .environment(\.uiScale, scale)
+            .modifier(ThemeRoot())
     }
 }
 

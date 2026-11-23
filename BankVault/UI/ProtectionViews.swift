@@ -309,6 +309,7 @@ struct RecoveryInfoSheet: View {
 
 /// A numbered step, as in the change-password sheet.
 struct StepRow<Content: View>: View {
+    @Environment(\.themeAccent) private var accent
     let n: Int
     let title: String
     let detail: String
@@ -321,7 +322,7 @@ struct StepRow<Content: View>: View {
                 .zFont(.callout, weight: .bold)
                 .foregroundStyle(.white)
                 .zFrame(width: 24, height: 24)
-                .background(Color.accentColor, in: Circle())
+                .background(accent, in: Circle())
             VStack(alignment: .leading, spacing: 8 * zoom) {
                 Text(title).zFont(.headline)
                 Text(detail).zFont(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

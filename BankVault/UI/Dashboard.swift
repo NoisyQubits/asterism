@@ -175,6 +175,7 @@ struct DashboardView: View {
 // MARK: - Activity
 
 private struct ActivitySummary: View {
+    @Environment(\.themeAccent) private var accent
     let c: VaultContents
     let thisWeek: Int
     let lastWeek: Int
@@ -211,7 +212,7 @@ private struct ActivitySummary: View {
                 Text("Last 30 days").zFont(.caption).foregroundStyle(.secondary)
                 Chart(days, id: \.day) { d in
                     BarMark(x: .value("Day", d.day, unit: .day), y: .value("Copies", d.count))
-                        .foregroundStyle(Calendar.current.isDateInToday(d.day) ? Color.accentColor : Color.accentColor.opacity(0.45))
+                        .foregroundStyle(Calendar.current.isDateInToday(d.day) ? accent : accent.opacity(0.45))
                         .cornerRadius(3)
                 }
                 .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) }
@@ -306,6 +307,7 @@ private struct EmptyNote: View {
 
 /// An entry with a subtitle, and either a count with a bar or a trailing note.
 struct UsageRow: View {
+    @Environment(\.themeAccent) private var accent
     let target: VaultTarget
     let title: String
     let subtitle: String
@@ -329,9 +331,9 @@ struct UsageRow: View {
                 }
                 Spacer(minLength: 8)
                 if let count {
-                    Capsule().fill(Color.accentColor.opacity(0.18))
+                    Capsule().fill(accent.opacity(0.18))
                         .overlay(alignment: .leading) {
-                            GeometryReader { g in Capsule().fill(Color.accentColor).frame(width: max(4, g.size.width * fraction)) }
+                            GeometryReader { g in Capsule().fill(accent).frame(width: max(4, g.size.width * fraction)) }
                         }
                         .zFrame(width: 56, height: 5)
                     Text("\(count)").zFont(.callout, weight: .semibold).monospacedDigit().frame(minWidth: 26 * zoom, alignment: .trailing)
@@ -392,6 +394,7 @@ struct StatTile: View {
 
 /// Every entry that's been copied, with each field's count.
 struct AllUsageSheet: View {
+    @Environment(\.themeAccent) private var accent
     @EnvironmentObject private var store: VaultStore
     @EnvironmentObject private var nav: NavigationModel
     @Environment(\.dismiss) private var dismiss
@@ -415,7 +418,7 @@ struct AllUsageSheet: View {
         let total = rows.reduce(0) { $0 + $1.count }
         VStack(alignment: .leading, spacing: 12 * zoom) {
             HStack(spacing: 10 * zoom) {
-                IconTile(symbol: "chart.bar.fill", color: .accentColor, size: 30)
+                IconTile(symbol: "chart.bar.fill", color: accent, size: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Usage").zFont(.title2, weight: .bold)
                     Text("How often each password, code and detail was copied. Only counts and times are kept, never what was copied.")

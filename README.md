@@ -72,6 +72,13 @@ Crisp **SVG icons** where available; otherwise only images of at least 256 px ar
 
 **You need:** a Mac with Touch ID running macOS 15 or later, Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
+After installing or updating Xcode, finish its setup once (otherwise SwiftUI's macros fail to load and every `@State` reports *"swift-plugin-server produced malformed response"*):
+
+```sh
+sudo xcodebuild -license accept
+sudo xcodebuild -runFirstLaunch
+```
+
 ### Via Homebrew (recommended)
 
 ```sh
@@ -90,7 +97,9 @@ cd asterism
 
 `build.sh` generates the project, runs the tests, builds a universal Release build and installs it to `~/Applications/Asterism.app`. Use `./build.sh --no-test` to skip the tests.
 
-> **Signing:** the project signs with your local *Apple Development* identity. Set your own `DEVELOPMENT_TEAM` in `project.yml` before building.
+> **Signing:** if this Mac has an *Apple Development* certificate for the `DEVELOPMENT_TEAM` in `project.yml`, `build.sh` signs with it; otherwise it signs ad hoc, which runs on the Mac that built it. To sign with your own certificate, set your team ID in `project.yml`.
+>
+> Build products go to `~/Library/Developer/Xcode/DerivedData/Asterism-build`, not the repo, so the build also works when the checkout is in `~/Desktop` or `~/Documents`.
 
 ## First launch
 

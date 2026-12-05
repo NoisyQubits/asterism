@@ -116,6 +116,8 @@ tools/
                      exported accounts one by one (keep / change / delete)
   bookmark-cleanup/  bookmarks.py + review.html: merges browser bookmark exports,
                      removes duplicates and dead links, writes one clean file
+  contacts-cleanup/  contacts.py + review.html: tidies an iPhone contacts export
+                     (+91 numbers, repeats, duplicates to merge), writes one clean .vcf
 docs/
   HANDOFF.md   working notes, conventions and pitfalls
   SECURITY.md  threat model and key lifecycle

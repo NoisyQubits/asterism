@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Contacts Cleanup</title>
+<style>
+:root {
+  --bg: #f6f6f8; --panel: #fff; --line: #e4e4ea; --text: #1d1d1f; --muted: #6e6e73; --faint: #a1a1a6;
+  --accent: #0a66ff; --keep: #1f9d55; --del: #d93636; --warn: #c97a00; --merge: #7a4dd8; --chip: #efeff4; --sel: #e8f0ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161618; --panel: #1f1f22; --line: #313136; --text: #f2f2f5; --muted: #a1a1a8; --faint: #6c6c72;
+          --accent: #4c8dff; --keep: #3ccf7a; --del: #ff6262; --warn: #f2a53a; --merge: #a98bff; --chip: #2b2b30; --sel: #1d2b46; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+       background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+.progress { color: var(--muted); font-size: 13px; }
+.bar { width: 160px; height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--keep); }
+.spacer { flex: 1; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+         border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+button:hover { border-color: var(--faint); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.keep.on { background: var(--keep); border-color: var(--keep); color: #fff; }
+button.del.on { background: var(--del); border-color: var(--del); color: #fff; }
+button.merge.on { background: var(--merge); border-color: var(--merge); color: #fff; }
+input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; }
+main { flex: 1; display: flex; min-height: 0; }
+aside { width: 250px; border-right: 1px solid var(--line); overflow: auto; padding: 12px 8px; background: var(--panel); }
+aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 10px 6px; }
+.f { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.f:hover { background: var(--chip); }
+.f.on { background: var(--sel); color: var(--accent); font-weight: 600; }
+.f .n { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; }
+.f .d { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+section { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.hint { font-size: 13px; color: var(--muted); }
+.bulk { display: none; gap: 6px; align-items: center; padding: 8px 18px; background: var(--sel); border-bottom: 1px solid var(--line); }
+.bulk.show { display: flex; }
+.list { flex: 1; overflow: auto; padding: 6px 12px 40px; }
+.group { font-size: 12px; font-weight: 650; color: var(--muted); margin: 14px 8px 4px; }
+.group.dupe { border-top: 1px solid var(--line); padding-top: 10px; }
+.row { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 300px) 230px; gap: 12px; align-items: center;
+       padding: 7px 8px; border-radius: 9px; border: 1px solid transparent; }
+.row:hover { background: var(--panel); border-color: var(--line); }
+.row.cur { border-color: var(--accent); background: var(--panel); }
+.row.delete .t, .row.merge .t { text-decoration: line-through; color: var(--faint); }
+.t { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t.none { color: var(--faint); font-style: italic; font-weight: 400; }
+.t[contenteditable="true"] { outline: 1px dashed var(--accent); border-radius: 4px; padding: 0 3px; font-style: normal; color: var(--text); }
+.was { font-size: 12px; color: var(--muted); }
+.sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+.tag { font-size: 11px; border-radius: 5px; padding: 0 6px; background: var(--chip); color: var(--muted); }
+.tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.tag.bad { background: color-mix(in srgb, var(--del) 16%, transparent); color: var(--del); }
+.tag.go { background: color-mix(in srgb, var(--merge) 16%, transparent); color: var(--merge); }
+.tag.btn { cursor: pointer; }
+.tag.btn:hover { text-decoration: underline; }
+.nums { font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 0; }
+.nums div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nums .lab { color: var(--faint); font-size: 11px; margin-left: 4px; }
+.nums .gone { text-decoration: line-through; color: var(--faint); }
+.nums .old { color: var(--faint); font-size: 11px; margin-left: 4px; }
+.acts { display: flex; gap: 4px; justify-content: flex-end; }
+.acts button { padding: 4px 9px; font-size: 13px; }
+.empty { color: var(--muted); padding: 40px; text-align: center; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+         padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: .92; }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+.help { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contacts Cleanup</h1>
+  <div class="bar"><i id="barFill"></i></div>
+  <span class="progress" id="progress"></span>
+  <span class="spacer"></span>
+  <span class="help"><kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Y</kbd> keep · <kbd>D</kbd> delete · <kbd>M</kbd> merge · <kbd>E</kbd> rename · <kbd>X</kbd> select</span>
+  <button class="primary" id="exportBtn">Export Clean File</button>
+</header>
+<main>
+  <aside id="filters"></aside>
+  <section>
+    <div class="toolbar">
+      <span class="hint" id="hint"></span>
+      <span class="spacer"></span>
+      <input id="search" type="search" placeholder="Search name, number, email" style="width:280px">
+    </div>
+    <div class="bulk" id="bulk">
+      <strong id="bulkCount"></strong>
+      <button id="bulkKeep">Keep</button>
+      <button id="bulkDel">Delete</button>
+      <button id="bulkUndo">Undecide</button>
+      <span class="spacer"></span>
+      <button id="bulkNone">Clear selection</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const BASE = location.pathname.replace(/\/(index\.html)?$/, "");
+let plan = { contacts: [] };
+let view = { filter: "attention", q: "" };
+let selected = new Set();
+let cur = 0;
+let pending = new Map();
+let saveTimer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ATTENTION = ["dupe", "noname", "nocontact", "service", "oddname"];
+
+const FILTERS = [
+  ["Review", [
+    ["attention", "Needs a look", "Everything flagged below"],
+    ["dupe", "Possible duplicates", "Same number, email or name"],
+    ["noname", "No name", ""],
+    ["nocontact", "No number or email", ""],
+    ["service", "Short numbers only", "Service codes like 121, 1912"],
+    ["oddname", "Name looks off", "Digits, all lower or upper case"],
+  ]],
+  ["Everyone", [
+    ["all", "All contacts", ""],
+    ["todo", "Not looked at", "Kept as they are on export"],
+    ["keep", "Keeping", ""],
+    ["delete", "Deleting", ""],
+    ["merge", "Merging", ""],
+    ["renamed", "Renamed", ""],
+    ["fixed", "Numbers tidied", "Done automatically on export"],
+  ]],
+];
+const HINTS = {
+  attention: "Contacts that probably need a decision. Anything you don't touch is kept.",
+  dupe: "Each block is one possible duplicate set. Merge folds a card into the first one (numbers, emails and photo are combined).",
+  noname: "Double-click the name area to give it one, or delete it.",
+  nocontact: "These have neither a number nor an email.",
+  service: "Only short numbers: usually service codes, OTP senders or helplines.",
+  oddname: "Click a suggested name to use it, or press E to rename.",
+  fixed: "Numbers here get one +91 format and repeats are removed. Struck-through numbers are the repeats.",
+};
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+async function load() {
+  plan = await (await fetch(BASE + "/api/plan")).json();
+  render();
+}
+
+function change(c, fields) {
+  Object.assign(c, fields);
+  const p = pending.get(c.key) || { key: c.key };
+  Object.assign(p, fields);
+  pending.set(c.key, p);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 500);
+}
+
+async function save() {
+  if (!pending.size) return;
+  const changes = [...pending.values()];
+  pending.clear();
+  const r = await fetch(BASE + "/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes }) });
+  if (!r.ok) toast("Couldn't save. Is contacts.py serve still running?");
+}
+
+const byKey = () => Object.fromEntries(plan.contacts.map((c) => [c.key, c]));
+const shown = (c) => c.new_name || c.name;
+
+function inFilter(c, f) {
+  switch (f) {
+    case "all": return true;
+    case "attention": return c.flags.some((x) => ATTENTION.includes(x));
+    case "todo": case "keep": case "delete": case "merge": return c.action === f;
+    case "renamed": return !!c.new_name;
+    default: return c.flags.includes(f);
+  }
+}
+
+function matches(c) {
+  if (!inFilter(c, view.filter)) return false;
+  if (view.q) {
+    const q = view.q.toLowerCase(), qd = q.replace(/\D/g, "");
+    const hay = [c.name, c.new_name, c.org, c.title, ...c.emails].join(" ").toLowerCase();
+    if (!hay.includes(q) && !(qd.length >= 3 && c.phones.some((p) => p.key.includes(qd)))) return false;
+  }
+  return true;
+}
+
+function visible() {
+  const rows = plan.contacts.filter(matches);
+  if (view.filter === "dupe") {
+    const order = {};
+    plan.contacts.forEach((c, i) => { if (c.dupe && !(c.dupe in order)) order[c.dupe] = i; });
+    rows.sort((a, b) => order[a.dupe] - order[b.dupe] || (b.key === b.dupe) - (a.key === a.dupe));
+  }
+  return rows;
+}
+
+function primaryOf(c) {
+  // The card a duplicate merges into: the set's first card, or the next one if that's the card itself.
+  const set = plan.contacts.filter((x) => x.dupe === c.dupe && x.key !== c.key && x.action !== "merge" && x.action !== "delete");
+  set.sort((a, b) => (b.key === c.dupe) - (a.key === c.dupe));
+  return set[0];
+}
+
+function render() {
+  const cs = plan.contacts;
+  const done = cs.filter((c) => c.action !== "todo").length;
+  const out = cs.filter((c) => c.action !== "delete" && c.action !== "merge").length;
+  $("progress").textContent = `${done} of ${cs.length} decided · ${out} will be exported`;
+  $("barFill").style.width = cs.length ? (100 * done / cs.length) + "%" : "0";
+
+  let h = "";
+  for (const [title, items] of FILTERS) {
+    h += `<h2>${title}</h2>`;
+    for (const [k, label, d] of items) {
+      const n = cs.filter((c) => inFilter(c, k)).length;
+      h += `<div class="f ${view.filter === k ? "on" : ""}" data-filter="${k}"><span>${label}${d ? `<span class="d">${d}</span>` : ""}</span><span class="n">${n}</span></div>`;
+    }
+  }
+  $("filters").innerHTML = h;
+  $("hint").textContent = HINTS[view.filter] || "";
+
+  const rows = visible();
+  cur = Math.min(cur, Math.max(rows.length - 1, 0));
+  if (!rows.length) { $("list").innerHTML = `<div class="empty">Nothing here.</div>`; updateBulk(); return; }
+  const keys = byKey();
+  let html = "", last = null;
+  rows.forEach((c, i) => {
+    const g = view.filter === "dupe" ? c.dupe : ((shown(c)[0] || "#").toUpperCase().replace(/[^A-Z]/, "#"));
+    if (g !== last) {
+      html += view.filter === "dupe" ? `<div class="group dupe"></div>` : `<div class="group">${esc(g)}</div>`;
+      last = g;
+    }
+    const tags = [];
+    if (c.flags.includes("noname")) tags.push(`<span class="tag bad">No name</span>`);
+    if (c.flags.includes("nocontact")) tags.push(`<span class="tag bad">No number or email</span>`);
+    if (c.flags.includes("service")) tags.push(`<span class="tag warn">Short number</span>`);
+    if (c.flags.includes("dupe") && view.filter !== "dupe") {
+      const others = cs.filter((x) => x.dupe === c.dupe && x.key !== c.key).map((x) => shown(x) || "(no name)");
+      tags.push(`<span class="tag warn btn" data-showdupe="1" title="Show the duplicate set">Duplicate of ${esc(others.join(", "))}</span>`);
+    }
+    if (c.suggest && !c.new_name) tags.push(`<span class="tag go btn" data-suggest="${i}" title="Use this name">Use “${esc(c.suggest)}”</span>`);
+    if (c.action === "merge" && keys[c.merge_into]) tags.push(`<span class="tag go">Merging into ${esc(shown(keys[c.merge_into]) || "(no name)")}</span>`);
+    if (c.photo) tags.push(`<span class="tag">Photo</span>`);
+    if (c.note) tags.push(`<span class="tag" title="${esc(c.note)}">Note</span>`);
+
+    const seen = new Set();
+    const nums = c.phones.map((p) => {
+      const dup = seen.has(p.key); seen.add(p.key);
+      const changed = !dup && p.clean !== p.raw;
+      return `<div class="${dup ? "gone" : ""}" title="${dup ? "Same number again: removed" : changed ? "Saved as " + esc(p.raw) : ""}">${esc(p.clean)}${p.label ? `<span class="lab">${esc(p.label)}</span>` : ""}</div>`;
+    }).concat(c.emails.map((e) => `<div>${esc(e)}</div>`)).join("");
+
+    const sub = [c.org, c.title].filter(Boolean).join(" · ");
+    const name = shown(c);
+    const canMerge = c.flags.includes("dupe") && (c.action === "merge" || primaryOf(c));
+    html += `<div class="row ${c.action} ${i === cur ? "cur" : ""}" data-i="${i}">
+      <input type="checkbox" ${selected.has(c.key) ? "checked" : ""} data-sel="${esc(c.key)}">
+      <div style="min-width:0">
+        <div class="t ${name ? "" : "none"}" data-name="${i}" title="Double-click to rename">${esc(name || "No name: double-click to add one")}</div>
+        ${c.new_name ? `<div class="was">was: ${esc(c.name || "(no name)")} · <span class="tag btn" data-revert="${i}">undo rename</span></div>` : ""}
+        ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+        <div class="meta">${tags.join("")}</div>
+      </div>
+      <div class="nums">${nums || `<span class="was">nothing</span>`}</div>
+      <div class="acts">
+        <button class="keep ${c.action === "keep" ? "on" : ""}" data-act="keep" data-i="${i}">Keep</button>
+        ${canMerge ? `<button class="merge ${c.action === "merge" ? "on" : ""}" data-act="merge" data-i="${i}">Merge</button>` : ""}
+        <button class="del ${c.action === "delete" ? "on" : ""}" data-act="delete" data-i="${i}">Delete</button>
+      </div>
+    </div>`;
+  });
+  $("list").innerHTML = html;
+  updateBulk();
+}
+
+function updateBulk() {
+  $("bulk").classList.toggle("show", selected.size > 0);
+  $("bulkCount").textContent = `${selected.size} selected`;
+}
+
+function act(c, action) {
+  if (c.action === action) return change(c, { action: "todo", merge_into: "" });
+  if (action === "merge") {
+    const p = primaryOf(c);
+    if (!p) return toast("Nothing left to merge this into.");
+    change(c, { action: "merge", merge_into: p.key });
+    if (p.action === "todo") change(p, { action: "keep" });
+  } else change(c, { action, merge_into: "" });
+  // Anything that was merging into this card now merges into its new target, or stays.
+  if (action !== "keep") for (const x of plan.contacts) if (x.action === "merge" && x.merge_into === c.key) change(x, { action: "todo", merge_into: "" });
+}
+
+function rerender() { const top = $("list").scrollTop; render(); $("list").scrollTop = top; }
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const rows = visible();
+  const f = t.closest(".f");
+  if (f) { view.filter = f.dataset.filter; cur = 0; render(); $("list").scrollTop = 0; return; }
+  if (t.dataset.showdupe) { view.filter = "dupe"; view.q = ""; $("search").value = ""; cur = 0; render(); return; }
+  if (t.dataset.suggest !== undefined) { const c = rows[+t.dataset.suggest]; change(c, { new_name: c.suggest, action: c.action === "todo" ? "keep" : c.action }); rerender(); return; }
+  if (t.dataset.revert !== undefined) { change(rows[+t.dataset.revert], { new_name: "" }); rerender(); return; }
+  if (t.dataset.act) { act(rows[+t.dataset.i], t.dataset.act); cur = +t.dataset.i; rerender(); return; }
+  if (t.dataset.sel) { t.checked ? selected.add(t.dataset.sel) : selected.delete(t.dataset.sel); updateBulk(); return; }
+  const row = t.closest(".row");
+  if (row && t.tagName !== "INPUT") { cur = +row.dataset.i; document.querySelectorAll(".row.cur").forEach((r) => r.classList.remove("cur")); row.classList.add("cur"); }
+});
+
+document.addEventListener("dblclick", (e) => { if (e.target.dataset.name !== undefined) editName(e.target); });
+
+function editName(el) {
+  const c = visible()[+el.dataset.name];
+  el.textContent = shown(c);
+  el.contentEditable = "true"; el.focus();
+  document.getSelection().selectAllChildren(el);
+  let finished = false;
+  const done = (commit) => {
+    if (finished) return; finished = true;
+    el.contentEditable = "false";
+    if (commit) {
+      const v = el.textContent.replace(/\s+/g, " ").trim();
+      change(c, { new_name: v && v !== c.name ? v : "", action: c.action === "todo" && v ? "keep" : c.action });
+    }
+    rerender();
+  };
+  el.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); done(true); } if (ev.key === "Escape") done(false); ev.stopPropagation(); };
+  el.onblur = () => done(true);
+}
+
+$("search").addEventListener("input", (e) => {
+  view.q = e.target.value;
+  if (view.q && view.filter !== "all") view.filter = "all";
+  cur = 0; render();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) || document.activeElement.isContentEditable) {
+    if (e.key === "Escape") document.activeElement.blur();
+    return;
+  }
+  const rows = visible();
+  if (!rows.length || e.metaKey || e.ctrlKey) return;
+  const c = rows[cur];
+  const go = (i) => { cur = Math.max(0, Math.min(rows.length - 1, i)); rerender(); document.querySelector(".row.cur")?.scrollIntoView({ block: "nearest" }); };
+  const decide = (a) => { act(c, a); go(cur + 1); };
+  switch (e.key.toLowerCase()) {
+    case "j": case "arrowdown": e.preventDefault(); go(cur + 1); break;
+    case "k": case "arrowup": e.preventDefault(); go(cur - 1); break;
+    case "y": decide("keep"); break;
+    case "d": decide("delete"); break;
+    case "m": if (c.flags.includes("dupe")) decide("merge"); break;
+    case "e": e.preventDefault(); { const el = document.querySelector(".row.cur .t"); if (el) editName(el); } break;
+    case "x": selected.has(c.key) ? selected.delete(c.key) : selected.add(c.key); rerender(); break;
+  }
+});
+
+function bulk(action) {
+  for (const c of plan.contacts) if (selected.has(c.key)) change(c, { action, merge_into: "" });
+  selected.clear(); rerender();
+}
+$("bulkKeep").onclick = () => bulk("keep");
+$("bulkDel").onclick = () => bulk("delete");
+$("bulkUndo").onclick = () => bulk("todo");
+$("bulkNone").onclick = () => { selected.clear(); rerender(); };
+
+$("exportBtn").onclick = async () => {
+  clearTimeout(saveTimer);
+  await save();
+  const r = await fetch(BASE + "/api/export", { method: "POST" });
+  if (!r.ok) return toast("Export failed. Check the terminal running contacts.py.");
+  const j = await r.json();
+  toast(`Saved ${j.count} contacts to ${j.path.split("/").pop()} in your Contacts folder`);
+};
+
+window.addEventListener("beforeunload", () => {
+  if (pending.size) navigator.sendBeacon?.(BASE + "/api/save", new Blob([JSON.stringify({ changes: [...pending.values()] })], { type: "application/json" }));
+});
+load();
+</script>
+</body>
+</html>

@@ -72,9 +72,18 @@ Crisp **SVG icons** where available; otherwise only images of at least 256 px ar
 
 **You need:** a Mac with Touch ID running macOS 15 or later, Xcode 26 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
+### Via Homebrew (recommended)
+
+```sh
+brew tap NoisyQubits/noisyqubits
+brew install --HEAD asterism
+```
+
+### From source
+
 ```sh
 brew install xcodegen
-git clone git@github.com:slantie/asterism.git
+git clone git@github.com:NoisyQubits/asterism.git
 cd asterism
 ./build.sh
 ```
@@ -119,7 +128,7 @@ The full threat model, including what Asterism does **not** protect against, is 
 ```
 BankVault/        app sources (App, Core, Model, UI); the target is still named BankVault
 BankVaultTests/   crypto, import/export, documents, icons, profile and usage tests
-tools/            offscreen UI renderer, password and bookmark cleanup helpers
+tools/            offscreen UI renderer, password, bookmark and contacts cleanup helpers
 docs/             SUMMARY (every feature), SECURITY (threat model), HANDOFF (conventions)
 assets/           bundled website icons
 ```
